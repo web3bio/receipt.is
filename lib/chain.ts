@@ -2,11 +2,11 @@ import { Network } from "web3bio-profile-kit/types";
 import { NETWORK_DATA } from "web3bio-profile-kit/utils";
 
 const EVM_NETWORKS = {
-  eth: Network.ethereum,
+  ethereum: Network.ethereum,
   base: Network.base,
   bsc: Network.bsc,
-  arb: Network.arbitrum,
-  op: Network.optimism,
+  arbitrum: Network.arbitrum,
+  optimism: Network.optimism,
   lens: Network.lens,
   polygon: Network.polygon,
   avalanche: Network.avalanche,
@@ -19,7 +19,7 @@ const EVM_NETWORKS = {
   linea: Network.linea,
   zksync: Network.zksync_era,
   zora: Network.zora,
-  nova: Network.arbitrum_nova,
+  "arbitrum-nova": Network.arbitrum_nova,
   xlayer: Network.xLayer,
   apechain: Network.apechain,
   flow: Network.flow,
@@ -30,11 +30,11 @@ const EVM_NETWORKS = {
 export type SupportedChain = keyof typeof EVM_NETWORKS;
 
 const COINGECKO_PLATFORM: Record<SupportedChain, string> = {
-  eth: "ethereum",
+  ethereum: "ethereum",
   base: "base",
   bsc: "binance-smart-chain",
-  arb: "arbitrum-one",
-  op: "optimistic-ethereum",
+  arbitrum: "arbitrum-one",
+  optimism: "optimistic-ethereum",
   lens: "lens",
   polygon: "polygon-pos",
   avalanche: "avalanche",
@@ -47,7 +47,7 @@ const COINGECKO_PLATFORM: Record<SupportedChain, string> = {
   linea: "linea",
   zksync: "zksync",
   zora: "zora",
-  nova: "arbitrum-nova",
+  "arbitrum-nova": "arbitrum-nova",
   xlayer: "x-layer",
   apechain: "apechain",
   flow: "flow-evm",
@@ -56,10 +56,10 @@ const COINGECKO_PLATFORM: Record<SupportedChain, string> = {
 };
 
 const NATIVE_LOGO: Partial<Record<SupportedChain, string>> = {
-  eth: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
+  ethereum: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
   base: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
-  arb: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
-  op: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
+  arbitrum: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
+  optimism: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
   bsc: "https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png",
   lens: "https://coin-images.coingecko.com/coins/images/30663/small/gho-token-logo.png",
   world: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
@@ -135,13 +135,42 @@ export const SUPPORTED_CHAINS = [...RECEIPT_NETWORKS.keys()];
 export const TX_HASH_REGEX = /^0x[a-fA-F0-9]{64}$/;
 
 const CHAIN_ALIASES = new Map([
+  ["eth", "ethereum"],
+  ["arb", "arbitrum"],
+  ["arbitrum-one", "arbitrum"],
+  ["arbitrum_one", "arbitrum"],
+  ["op", "optimism"],
+  ["opt", "optimism"],
+  ["bnb", "bsc"],
+  ["bnb-chain", "bsc"],
+  ["binance", "bsc"],
+  ["matic", "polygon"],
+  ["pol", "polygon"],
+  ["avax", "avalanche"],
+  ["xdai", "gnosis"],
+  ["gno", "gnosis"],
+  ["worldchain", "world"],
+  ["world-chain", "world"],
+  ["zksync-era", "zksync"],
+  ["zksync_era", "zksync"],
+  ["nova", "arbitrum-nova"],
+  ["arbitrum_nova", "arbitrum-nova"],
+  ["arb-nova", "arbitrum-nova"],
+  ["x-layer", "xlayer"],
+  ["x_layer", "xlayer"],
+  ["ftm", "fantom"],
+  ["cfx", "conflux"],
   ["sol", "solana"],
   ["btc", "bitcoin"],
   ["dogecoin", "doge"],
+  ["trx", "tron"],
+  ["apt", "aptos"],
+  ["strk", "starknet"],
+  ["ar", "arweave"],
 ]);
 
 export function normalizeChain(chain?: string | null) {
-  const key = chain?.toLowerCase().trim() ?? "eth";
+  const key = chain?.toLowerCase().trim() ?? "ethereum";
   return CHAIN_ALIASES.get(key) ?? key;
 }
 
@@ -175,7 +204,7 @@ export function getNativeSymbol(chain: string) {
 
 export function getNativeLogoUrl(chain: string) {
   const key = normalizeChain(chain) as SupportedChain;
-  return NATIVE_LOGO[key] ?? (getNativeSymbol(key) === "ETH" ? NATIVE_LOGO.eth ?? null : null);
+  return NATIVE_LOGO[key] ?? (getNativeSymbol(key) === "ETH" ? NATIVE_LOGO.ethereum ?? null : null);
 }
 
 export function normalizeAddress(value?: string) {

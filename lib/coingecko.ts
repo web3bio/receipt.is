@@ -9,11 +9,11 @@ import { getPublicRpcUrl } from "@/lib/evm-rpc";
 import type { TokenInfo } from "@/lib/types";
 
 const NATIVE_COINGECKO_ID: Record<SupportedChain, string> = {
-  eth: "ethereum",
+  ethereum: "ethereum",
   base: "ethereum",
   bsc: "binancecoin",
-  arb: "ethereum",
-  op: "ethereum",
+  arbitrum: "ethereum",
+  optimism: "ethereum",
   lens: "gho",
   polygon: "polygon-ecosystem-token",
   avalanche: "avalanche-2",
@@ -26,7 +26,7 @@ const NATIVE_COINGECKO_ID: Record<SupportedChain, string> = {
   linea: "ethereum",
   zksync: "ethereum",
   zora: "ethereum",
-  nova: "ethereum",
+  "arbitrum-nova": "ethereum",
   xlayer: "okb",
   apechain: "apecoin",
   flow: "flow",

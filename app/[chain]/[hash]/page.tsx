@@ -1,16 +1,25 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import { headers } from "next/headers";
-import { Suspense, type CSSProperties } from "react";
+import { cache, Suspense, type CSSProperties } from "react";
 import ReceiptCard from "@/components/receipt-card";
 import ReceiptSkeleton from "@/components/receipt-skeleton";
 import {
+  getChainDisplayName,
   getReceiptNetwork,
   isNativeChain,
   isValidTransactionId,
   normalizeChain,
+  normalizeTransactionId,
   SUPPORTED_CHAINS,
 } from "@/lib/chain";
 import { getPublicRpcUrl } from "@/lib/evm-rpc";
 import { formatBlockTimestampRelative } from "@/lib/format";
+import {
+  buildFallbackReceiptMetadata,
+  buildReceiptMetadata,
+  SITE_NAME,
+} from "@/lib/receipt-metadata";
 import { receiptErrorMessage } from "@/lib/tx-errors";
 import { getCachedTxReceipt } from "@/lib/tx-receipt-cache";
 import { toReceiptData, type TxReceiptData } from "@/lib/types";
@@ -25,10 +34,62 @@ type PageProps = {
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+const loadReceiptForRequest = cache(
+  async (chainKey: string, normalizedHash: string): Promise<TxReceiptData> => {
+    const apiKey = process.env.ETHERSCAN_API_KEY;
+    const host = (await headers()).get("host");
+    return toReceiptData(await getCachedTxReceipt(chainKey, normalizedHash, apiKey, host));
+  },
+);
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { chain, hash } = await params;
+  const chainKey = normalizeChain(chain);
+
+  if (!getReceiptNetwork(chainKey)) {
+    return {
+      title: "Unsupported Network",
+      description: `Network '${chain}' is not supported by ${SITE_NAME}.`,
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const chainName = getChainDisplayName(chainKey);
+  if (!isValidTransactionId(chainKey, hash)) {
+    return {
+      title: `Invalid ${chainName} Transaction`,
+      description: `The provided transaction ID is not valid for ${chainName}.`,
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const normalizedHash = normalizeTransactionId(chainKey, hash);
+  const canonicalPath = `/${encodeURIComponent(chainKey)}/${encodeURIComponent(normalizedHash)}`;
+  const apiKey = process.env.ETHERSCAN_API_KEY;
+
+  if (!isNativeChain(chainKey) && !getPublicRpcUrl(chainKey) && !apiKey) {
+    return buildFallbackReceiptMetadata(chainKey, hash, canonicalPath);
+  }
+
+  try {
+    const receiptData = await loadReceiptForRequest(chainKey, normalizedHash);
+    return buildReceiptMetadata(chainKey, hash, receiptData, canonicalPath);
+  } catch {
+    return buildFallbackReceiptMetadata(chainKey, hash, canonicalPath);
+  }
+}
+
 function ErrorState({ message }: { message: string }) {
   return (
-    <article className="receipt-card">
-      <p className="receipt-error">{message}</p>
+    <article className="receipt-document">
+      <section className="receipt-error-tile" role="alert">
+        <h1 className="receipt-error-title">Unable to load receipt</h1>
+        <p className="receipt-error-message">{message}</p>
+        <Link href="/" className="capsule capsule-quiet">
+          <span>Back to home</span>
+          <span className="capsule-arrow" aria-hidden="true">→</span>
+        </Link>
+      </section>
     </article>
   );
 }
@@ -57,8 +118,8 @@ async function TxContent({ chain, hash }: { chain: string; hash: string }) {
 
   let receiptData: TxReceiptData;
   try {
-    const host = (await headers()).get("host");
-    receiptData = toReceiptData(await getCachedTxReceipt(chainKey, hash, apiKey, host));
+    const normalizedHash = normalizeTransactionId(chainKey, hash);
+    receiptData = await loadReceiptForRequest(chainKey, normalizedHash);
   } catch (error) {
     return <ErrorState message={receiptErrorMessage(error)} />;
   }
@@ -72,18 +133,27 @@ export default async function TxPage({ params }: PageProps) {
 
   const chainKey = normalizeChain(chain);
   const network = getReceiptNetwork(chainKey);
-  const theme = network ? {
-    "--receipt-chain-color": network.primaryColor,
-    "--receipt-chain-background": network.bgColor,
-    "--receipt-network-icon": `url("/kit/${network.icon}")`,
-    "--receipt-watermark": '""',
-  } as CSSProperties : undefined;
+  const theme = network
+    ? ({
+        "--receipt-chain-color": network.primaryColor,
+        "--receipt-chain-bg": network.bgColor,
+        "--receipt-network-icon": `url("/kit/${network.icon}")`,
+      } as CSSProperties)
+    : undefined;
 
   return (
-    <main className="receipt-page" data-chain={chainKey} style={theme}>
-      <Suspense fallback={<ReceiptSkeleton />}>
-        <TxContent chain={chain} hash={hash} />
-      </Suspense>
-    </main>
+    <div className="receipt-chain-scope" data-chain={chainKey} style={theme}>
+      <div className="receipt-band receipt-band--chain" aria-hidden="true" />
+      {network ? (
+        <div className="receipt-chain-crest" aria-hidden="true">
+          <span className="receipt-chain-crest-icon" />
+        </div>
+      ) : null}
+      <main className="receipt-main">
+        <Suspense fallback={<ReceiptSkeleton />}>
+          <TxContent chain={chain} hash={hash} />
+        </Suspense>
+      </main>
+    </div>
   );
 }

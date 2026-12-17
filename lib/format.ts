@@ -2,7 +2,7 @@ import { formatDistanceToNow } from "date-fns";
 import { enUS } from "date-fns/locale/en-US";
 
 export function getStatusLabel(txStatus?: string) {
-  if (txStatus === "success") return "Confirmed";
+  if (txStatus === "success") return "Completed";
   if (txStatus === "failed") return "Failed";
   return "Pending";
 }
@@ -123,7 +123,17 @@ export function formatAmount(value?: string, decimals?: string) {
   }
 }
 
-export function formatTokenAmount(raw: string) {
+export type FormattedTokenAmount = {
+  text: string;
+  approximate: boolean;
+  smallZeros?: {
+    sign: string;
+    zeroCount: number;
+    significant: string;
+  };
+};
+
+export function formatTokenAmount(raw: string): FormattedTokenAmount {
   const match = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(raw.trim().replace(/,/g, ""));
   if (!match) return { text: raw === "-" ? "—" : raw, approximate: false };
 
@@ -134,9 +144,23 @@ export function formatTokenAmount(raw: string) {
   const large = integer.length > 12;
   const small = integer === "0" && decimals.length > 6 && firstNonzero >= 4;
 
-  if (large || small) {
-    const digits = large ? integer + decimals : decimals.slice(firstNonzero);
-    const exponent = large ? integer.length - 1 : -(firstNonzero + 1);
+  if (small) {
+    const digits = decimals.slice(firstNonzero);
+    const significant = digits.slice(0, 4).replace(/0+$/, "") || digits[0];
+    return {
+      text: `${sign}0.0(${firstNonzero})${significant}`,
+      approximate: /[1-9]/.test(digits.slice(4)),
+      smallZeros: {
+        sign,
+        zeroCount: firstNonzero,
+        significant,
+      },
+    };
+  }
+
+  if (large) {
+    const digits = integer + decimals;
+    const exponent = integer.length - 1;
     const coefficient = digits.slice(1, 6).replace(/0+$/, "");
     return {
       text: `${sign}${digits[0]}${coefficient ? `.${coefficient}` : ""}e${exponent}`,

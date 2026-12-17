@@ -1,103 +1,70 @@
-function AddressSkeleton({ titleWidth }: { titleWidth: string }) {
-  return (
-    <div className="receipt-address">
-      <div
-        className="receipt-skeleton receipt-skeleton--title"
-        style={{ width: titleWidth, maxWidth: "100%" }}
-      />
-      <div className="receipt-address-row">
-        <div className="receipt-skeleton receipt-skeleton--avatar-lg" />
-        <div className="receipt-address-body">
-          <p className="receipt-address-name receipt-address-name--skeleton">
-            <span className="receipt-skeleton receipt-skeleton--bar-lg" />
-          </p>
-          <p className="receipt-address-text">
-            <span className="receipt-address-skeleton-text-fill">
-              <span className="receipt-skeleton receipt-skeleton--bar" />
-            </span>
-            <span className="receipt-skeleton receipt-skeleton--copy" />
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function ReceiptSkeleton() {
   return (
-    <article className="receipt-card" aria-busy="true">
-      <header className="receipt-topbar">
-        <div className="receipt-skeleton receipt-skeleton--badge" />
-        <div className="receipt-skeleton receipt-skeleton--share" />
+    <article className="receipt-document" aria-busy="true">
+      <header className="receipt-header">
+        <span />
+        <div className="receipt-skeleton receipt-skeleton--pill" style={{ width: 112, height: 32 }} />
       </header>
 
-      <section className="receipt-overview">
-        <div className="receipt-skeleton receipt-skeleton--price" />
-        <div className="receipt-skeleton-overview">
-          <div className="receipt-skeleton-overview-line">
-            <div className="receipt-skeleton receipt-skeleton--mini-avatar" />
-            <div className="receipt-skeleton receipt-skeleton--bar-lg" />
-            <div className="receipt-skeleton receipt-skeleton--pill" />
-            <div className="receipt-skeleton-amount-group">
-              <div className="receipt-skeleton receipt-skeleton--token-icon" />
-              <div className="receipt-skeleton receipt-skeleton--amount" />
+      <section className="receipt-hero">
+        <div className="receipt-hero-top">
+          <div className="receipt-skeleton" style={{ width: 112, height: 16 }} />
+          <div className="receipt-skeleton receipt-skeleton--pill" style={{ width: 84, height: 26 }} />
+        </div>
+        <div className="receipt-hero-headline">
+          <div className="receipt-skeleton" style={{ width: 210, height: 52, marginInline: "auto" }} />
+          <div className="receipt-skeleton" style={{ width: 132, height: 22, margin: "12px auto 0" }} />
+        </div>
+        <div className="receipt-hero-copy">
+          <div className="receipt-skeleton" style={{ width: "78%", height: 18 }} />
+        </div>
+      </section>
+
+      <section className="receipt-section receipt-flow-tile">
+        <div className="receipt-party">
+          <div className="receipt-skeleton" style={{ width: 34, height: 12, marginBottom: 8 }} />
+          <div className="receipt-party-body">
+            <div className="receipt-skeleton receipt-skeleton--avatar" />
+            <div className="receipt-party-info" style={{ gap: 6 }}>
+              <div className="receipt-skeleton" style={{ width: "42%", height: 16 }} />
+              <div className="receipt-skeleton" style={{ width: "86%", height: 13 }} />
             </div>
-            <div className="receipt-skeleton receipt-skeleton--pill" />
-          </div>
-          <div className="receipt-skeleton-overview-line">
-            <div className="receipt-skeleton receipt-skeleton--mini-avatar" />
-            <div className="receipt-skeleton receipt-skeleton--bar-lg" />
-            <div className="receipt-skeleton receipt-skeleton--time" />
           </div>
         </div>
-        <hr className="receipt-divider" />
-        <div className="receipt-skeleton receipt-skeleton--note" />
-      </section>
-
-      <section className="receipt-flow">
-        <AddressSkeleton titleWidth="2rem" />
-        <div className="btn btn-sm btn-action receipt-flow-arrow" aria-hidden>
-          <svg
-            width={18}
-            height={18}
-            viewBox="0 0 32 32"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden
-          >
-            <path
-              d="m7 16h18m0 0-8.5-8.5m8.5 8.5-8.5 8.5"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-            />
-          </svg>
+        <div className="receipt-flow-divider" aria-hidden="true">
+          <span className="receipt-flow-line" />
+          <div className="receipt-skeleton receipt-skeleton--pill" style={{ width: 22, height: 22 }} />
+          <span className="receipt-flow-line" />
         </div>
-        <AddressSkeleton titleWidth="1.6rem" />
+        <div className="receipt-party">
+          <div className="receipt-skeleton" style={{ width: 20, height: 12, marginBottom: 8 }} />
+          <div className="receipt-party-body">
+            <div className="receipt-skeleton receipt-skeleton--avatar" />
+            <div className="receipt-party-info" style={{ gap: 6 }}>
+              <div className="receipt-skeleton" style={{ width: "42%", height: 16 }} />
+              <div className="receipt-skeleton" style={{ width: "86%", height: 13 }} />
+            </div>
+          </div>
+        </div>
       </section>
 
-      <footer className="receipt-footer">
-        <ul className="receipt-detail-list">
-          <li className="receipt-detail-row">
-            <div className="receipt-skeleton receipt-skeleton--detail-label" />
-            <div className="receipt-skeleton receipt-skeleton--detail-value" />
-          </li>
-          <li className="receipt-detail-row">
-            <div className="receipt-skeleton receipt-skeleton--detail-label" />
-            <div className="receipt-skeleton receipt-skeleton--detail-value" />
-          </li>
-          <li className="receipt-detail-row">
-            <div className="receipt-skeleton receipt-skeleton--detail-label" />
-            <div className="receipt-skeleton receipt-skeleton--detail-value" />
-          </li>
-          <li className="receipt-detail-row">
-            <div className="receipt-skeleton receipt-skeleton--detail-label" />
-            <div className="receipt-skeleton receipt-skeleton--detail-value-long" />
-          </li>
-        </ul>
-        <div className="receipt-skeleton receipt-skeleton--explorer" />
-      </footer>
+      <section className="receipt-section">
+        <div className="receipt-skeleton" style={{ width: 58, height: 18, marginBottom: 12 }} />
+        <div className="receipt-list-tile">
+          <ul className="receipt-detail-list">
+            {[110, 84, 96, 176].map((width, idx) => (
+              <li key={idx} className="receipt-detail-row">
+                <div className="receipt-skeleton" style={{ width: 72, height: 16 }} />
+                <div className="receipt-skeleton" style={{ width, height: 16 }} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <div className="receipt-actions receipt-actions--bottom">
+        <div className="receipt-skeleton receipt-skeleton--pill" style={{ width: 164, height: 40 }} />
+      </div>
     </article>
   );
 }

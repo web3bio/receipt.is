@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   getChainDisplayName,
   getExplorerTxUrl,
@@ -29,42 +30,167 @@ import ReceiptTokenAmount from "@/components/receipt-token-amount";
 
 type ProfileView = {
   identityText: string;
-  displayLabel: string;
+  partyName?: string;
+  partyHandle?: string;
   addressValue?: string;
   avatarUrl?: string | null;
 };
 
 function formatAddressDisplay(value: string | undefined, compact: boolean) {
   if (!value) return "-";
-  return compact || /^0x[a-fA-F0-9]+$/.test(value) ? formatText(value, 14) : value;
+  return compact || /^0x[a-fA-F0-9]+$/.test(value) ? formatText(value, 12) : value;
+}
+
+function isSameAsAddress(candidate: string | undefined, address: string | undefined) {
+  if (!candidate) return true;
+  const trimmed = candidate.trim();
+  if (!trimmed) return true;
+  if (/^0x[a-fA-F0-9]{16,}$/.test(trimmed)) return true;
+  if (address && trimmed.toLowerCase() === address.trim().toLowerCase()) return true;
+  return false;
 }
 
 function buildProfileView(profile: ParsedProfile | undefined, fallbackAddress?: string, native = false): ProfileView {
+  const addressValue = fallbackAddress ?? profile?.address ?? undefined;
   const identityText = formatAddressDisplay(profile?.identity ?? fallbackAddress, native);
   const avatarIdentity = fallbackAddress || profile?.identity;
   const fallbackAvatar = !native && avatarIdentity
     ? `https://api.web3.bio/avatar/${encodeURIComponent(avatarIdentity)}`
     : null;
-  const displayLabel =
-    profile?.displayName && identityText
-      ? `${profile?.displayName} (${identityText})`
-      : profile?.displayName || identityText;
+  const rawDisplayName = profile?.displayName?.trim();
+  const rawIdentity = profile?.identity?.trim();
+  const cleanDisplayName = !isSameAsAddress(rawDisplayName, addressValue) ? rawDisplayName : undefined;
+  const cleanHandle = !isSameAsAddress(rawIdentity, addressValue) ? rawIdentity : undefined;
+  const partyName = cleanDisplayName ?? cleanHandle;
+  const partyHandle =
+    cleanDisplayName && cleanHandle && cleanDisplayName.toLowerCase() !== cleanHandle.toLowerCase()
+      ? cleanHandle
+      : undefined;
+
   return {
     identityText,
-    displayLabel,
-    addressValue: fallbackAddress ?? profile?.address ?? undefined,
+    partyName,
+    partyHandle,
+    addressValue,
     avatarUrl: profile?.avatar ?? fallbackAvatar,
   };
 }
 
 function ShareButton() {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const onShare = async () => {
+    await navigator.clipboard.writeText(window.location.href);
+    setCopied(true);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setCopied(false);
+      timerRef.current = null;
+    }, 2500);
+  };
+
   return (
     <button
       type="button"
-      className="btn btn-sm receipt-action-btn"
-      onClick={() => navigator.clipboard.writeText(window.location.href)}
+      className="capsule capsule-quiet capsule--sm"
+      onClick={onShare}
     >
-      Share
+      {copied ? (
+        <svg className="capsule-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path
+            d="M3.5 8.5 6.5 11.5 12.5 4.5"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ) : (
+        <svg className="capsule-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path
+            d="M8 2.5v7.5M5.25 5.25 8 2.5l2.75 2.75"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M3 9.5v2.75A1.25 1.25 0 0 0 4.25 13.5h7.5A1.25 1.25 0 0 0 13 12.25V9.5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+      <span>{copied ? "Link copied" : "Share receipt"}</span>
+    </button>
+  );
+}
+
+function HashCopyButton({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const onCopy = async () => {
+    await navigator.clipboard.writeText(value);
+    setCopied(true);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setCopied(false);
+      timerRef.current = null;
+    }, 2500);
+  };
+
+  return (
+    <button
+      type="button"
+      className="receipt-icon-copy-btn"
+      onClick={onCopy}
+      aria-label={copied ? "Copied transaction hash" : "Copy transaction hash"}
+      title={copied ? "Copied" : "Copy transaction hash"}
+    >
+      {copied ? (
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path
+            d="M3.5 8.5 6.5 11.5 12.5 4.5"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <rect
+            x="5.5"
+            y="5.5"
+            width="7.5"
+            height="7.5"
+            rx="1.5"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+        </svg>
+      )}
     </button>
   );
 }
@@ -122,6 +248,12 @@ function avatarForTo(toAddress: string, data: TxReceiptData, fallback: string | 
 const subscribeToHydration = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
+
+const TIME_MODES: { value: BlockTimestampMode; label: string }[] = [
+  { value: "local", label: "Local" },
+  { value: "utc", label: "UTC" },
+  { value: "unix", label: "Unix" },
+];
 
 export default function ReceiptCard({
   chain,
@@ -195,6 +327,7 @@ export default function ReceiptCard({
     ? formatAmount(String(tx.value), "18")
     : tokenDecimals !== undefined ? formatAmount(pricingTransfer?.value, tokenDecimals) : "-");
   const blockTs = data.blockTimestamp;
+  const localTimeText = hydrated ? formatBlockTimestamp(blockTs, "local") : "";
   const timeText = timeMode === "local" && !hydrated ? "-" : formatBlockTimestamp(blockTs, timeMode);
   const fromProfile = buildProfileView(data.from, fromAddress, Boolean(details));
   const toProfile = buildProfileView(data.to, toAddress, Boolean(details));
@@ -229,6 +362,8 @@ export default function ReceiptCard({
       : hasMultipleTransfers || (details && !primaryMove) ? "transaction"
         : "token_transfer";
 
+  const chainDisplayName = getChainDisplayName(chain);
+
   const swapView = useMemo(() => {
     const swap = data.swap;
     if (!swap) return null;
@@ -245,17 +380,20 @@ export default function ReceiptCard({
     };
   }, [data.swap]);
 
+  const showParties = !hasMultipleTransfers && (fromAddress || toAddress || !details);
+  const showActivity = hasMultipleTransfers || entries.length > 0;
+
   return (
     <ReceiptSurface>
-      <header className="receipt-topbar" data-receipt-drag>
-        <span className={`label label-rounded ${getStatusClass(txStatus)}`}>
-          {getStatusLabel(txStatus)}
-        </span>
+      <header className="receipt-header">
+        <span />
         <ShareButton />
       </header>
 
       <OverviewSection
         variant={overviewVariant}
+        statusLabel={getStatusLabel(txStatus)}
+        statusClass={getStatusClass(txStatus)}
         methodPhrase={
           isContractCall
             ? formatOverviewContractMethodPhrase(data.functionName, data.functionSelector)
@@ -269,7 +407,8 @@ export default function ReceiptCard({
         tokenSymbol={tokenSymbol}
         tokenLogoUrl={tokenLogoUrl}
         relativeTime={relativeTime}
-        chainName={isContractCall ? getChainDisplayName(chain) : undefined}
+        localTimeText={localTimeText !== "-" ? localTimeText : undefined}
+        chainName={chainDisplayName}
         dexName={isSwap ? (swapView?.dexName ?? null) : null}
         dexIcon={isSwap ? (swapView?.dexIcon ?? null) : null}
         swap={isSwap && swapView ? { from: swapView.from, to: swapView.to } : null}
@@ -287,103 +426,177 @@ export default function ReceiptCard({
         }
       />
 
-      {!hasMultipleTransfers && (fromAddress || toAddress || !details) && (
-        <section className="receipt-flow" data-receipt-drag>
+      {showParties ? (
+        <section className="receipt-section receipt-flow-tile">
           <AddressSection
-            title="FROM"
-            addressLabel={fromAddress}
-            displayLabel={fromProfile.displayLabel}
-            addressValue={fromProfile.addressValue}
+            title="From"
+            name={fromProfile.partyName}
+            handle={fromProfile.partyHandle}
+            address={fromProfile.addressValue ?? fromAddress}
             avatarUrl={fromProfile.avatarUrl}
           />
-          <div className="btn btn-sm btn-action receipt-flow-arrow" aria-hidden>
-            <svg width={18} height={18} viewBox="0 0 32 32" fill="none" aria-hidden>
-              <path
-                d="m7 16h18m0 0-8.5-8.5m8.5 8.5-8.5 8.5"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-              />
-            </svg>
+          <div className="receipt-flow-divider" aria-hidden="true">
+            <span className="receipt-flow-line" />
+            <span className="receipt-flow-arrow">
+              <svg viewBox="0 0 16 16" fill="none">
+                <path
+                  d="M8 3.25v9.5m0 0-3.5-3.5M8 12.75l3.5-3.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <span className="receipt-flow-line" />
           </div>
           <AddressSection
-            title="TO"
-            addressLabel={toAddress}
-            displayLabel={toProfile.displayLabel}
-            addressValue={toProfile.addressValue}
-            avatarUrl={toProfile.avatarUrl}
+            title={isContractCall ? "Contract" : "To"}
+            name={
+              isContractCall && toAddress
+                ? contractLabelForTo(toAddress, data, toProfile.partyName ?? "") || undefined
+                : toProfile.partyName
+            }
+            handle={isContractCall ? undefined : toProfile.partyHandle}
+            address={toProfile.addressValue ?? toAddress}
+            avatarUrl={
+              isContractCall && toAddress
+                ? avatarForTo(toAddress, data, toProfile.avatarUrl)
+                : toProfile.avatarUrl
+            }
           />
         </section>
-      )}
+      ) : null}
 
-      <footer className="receipt-footer" data-receipt-drag>
-        <ul className="receipt-detail-list" data-receipt-drag>
-          <li className="receipt-detail-row">
-            <span className="receipt-detail-label">Time</span>
-            <div className="receipt-detail-time">
-              <span className="receipt-detail-time-main">
-                {relativeTime === "-" ? (
-                  "-"
-                ) : (
-                  <>
-                    {relativeTime}
-                    {timeText !== "-" && timeText.trim() !== "" ? (
-                      <span className="receipt-detail-time-paren"> ({timeText})</span>
-                    ) : null}
-                  </>
-                )}
-              </span>
-              <select
-                className="form-select select-sm receipt-time-mode"
-                aria-label="Time display mode"
-                value={timeMode}
-                onChange={(e) => setTimeMode(e.target.value as BlockTimestampMode)}
-              >
-                <option value="local">Local</option>
-                <option value="unix">Unix</option>
-                <option value="utc">UTC</option>
-              </select>
-            </div>
-          </li>
-          <DetailRow label="Network" value={getChainDisplayName(chain)} />
-          <DetailRow label="Block" value={blockNumberDisplay} />
-          {details?.fee && <DetailRow label="Fee" value={<DetailAmount value={details.fee} />} />}
-          {hasMultipleTransfers && movements.map((move, index) => (
+      {showActivity ? (
+        <section className="receipt-section" aria-labelledby="receipt-activity-heading">
+          <h2 id="receipt-activity-heading" className="receipt-section-title">
+            {hasMultipleTransfers ? `Transfers (${transferCount})` : "Activity"}
+          </h2>
+          <div className="receipt-list-tile">
+            <ul className="receipt-detail-list">
+              {hasMultipleTransfers && movements.map((move, index) => (
+                <DetailRow
+                  key={`move-${index}`}
+                  label={`Transfer ${index + 1}`}
+                  value={
+                    <>
+                      <span>
+                        <ReceiptTokenAmount amount={move.amount} /> {move.symbol}
+                      </span>
+                      <span className="receipt-transfer-route">
+                        {move.from} → {move.to}
+                      </span>
+                    </>
+                  }
+                />
+              ))}
+              {entries.map((entry, index) => (
+                <DetailRow
+                  key={`entry-${index}`}
+                  label={entry.label}
+                  value={
+                    entry.value ? (
+                      <>
+                        <DetailAmount value={entry.value} />
+                        {entry.address && ` · ${entry.address}`}
+                      </>
+                    ) : (
+                      entry.address || "-"
+                    )
+                  }
+                />
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="receipt-section" aria-labelledby="receipt-details-heading">
+        <h2 id="receipt-details-heading" className="receipt-section-title">
+          Details
+        </h2>
+        <div className="receipt-list-tile">
+          <ul className="receipt-detail-list">
+            <li className="receipt-detail-row">
+              <span className="receipt-detail-label">Time</span>
+              <div className="receipt-detail-time">
+                <span className="receipt-detail-time-main">
+                  {timeText.trim() ? timeText : "-"}
+                </span>
+                <div className="receipt-time-switch" role="group" aria-label="Time display mode">
+                  {TIME_MODES.map((mode) => (
+                    <button
+                      key={mode.value}
+                      type="button"
+                      className="receipt-time-switch-btn"
+                      aria-pressed={timeMode === mode.value}
+                      onClick={() => setTimeMode(mode.value)}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </li>
             <DetailRow
-              key={index}
-              label="Transfer"
-              value={
-                <>
-                  <span><ReceiptTokenAmount amount={move.amount} /> {move.symbol}</span>
-                  <span className="receipt-transfer-route">
-                    {move.from} → {move.to}
-                  </span>
-                </>
-              }
+              label="Network"
+              value={<span className="receipt-detail-network">{chainDisplayName}</span>}
             />
-          ))}
-          {entries.map((entry, index) => (
-            <DetailRow key={index} label={entry.label} value={
-              entry.value ? <><DetailAmount value={entry.value} />{entry.address && ` · ${entry.address}`}</>
-                : entry.address || "-"
-            } />
-          ))}
-          <li className="receipt-detail-row">
-            <span className="receipt-detail-label">Transaction Hash</span>
-            <span className="receipt-detail-value receipt-detail-value--hash">{hash}</span>
-          </li>
-        </ul>
-        {explorerUrl && (
+            <DetailRow label="Block" value={blockNumberDisplay} />
+            {details?.fee ? (
+              <DetailRow label="Fee" value={<DetailAmount value={details.fee} />} />
+            ) : null}
+            <li className="receipt-detail-row receipt-detail-row--hash">
+              <span className="receipt-detail-label">Transaction Hash</span>
+              <span className="receipt-detail-value">
+                <span className="receipt-detail-hash-wrap">
+                  <span
+                    className="receipt-detail-hash"
+                    style={hash.length > 36 ? { maxWidth: `${Math.ceil(hash.length / 2)}ch` } : undefined}
+                  >
+                    {hash}
+                  </span>
+                  <HashCopyButton value={hash} />
+                </span>
+              </span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      {explorerUrl ? (
+        <div className="receipt-actions receipt-actions--bottom">
           <a
-            className="btn btn-sm receipt-action-btn receipt-action-btn--end"
+            className="capsule capsule-quiet capsule--sm"
             href={explorerUrl}
             target="_blank"
             rel="noreferrer"
           >
-            Explorer
+            <svg className="capsule-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M6.5 3.5H4.25A1.25 1.25 0 0 0 3 4.75v7A1.25 1.25 0 0 0 4.25 13h7a1.25 1.25 0 0 0 1.25-1.25V9.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M9.5 3H13v3.5M13 3 7.5 8.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>View on Explorer</span>
           </a>
-        )}
+        </div>
+      ) : null}
+
+      <footer className="receipt-page-footer">
+        <Link href="/">Web3 Receipt</Link>
+        <span>{chainDisplayName}</span>
       </footer>
     </ReceiptSurface>
   );

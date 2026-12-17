@@ -13,6 +13,8 @@ export type SwapTokenView = {
 
 export type OverviewCardProps = {
   variant: OverviewVariant;
+  statusLabel: string;
+  statusClass: string;
   methodPhrase?: string;
   transactionNote?: string;
   usdValue: string;
@@ -20,6 +22,7 @@ export type OverviewCardProps = {
   tokenSymbol: string;
   tokenLogoUrl?: string | null;
   relativeTime: string;
+  localTimeText?: string;
   fromIdentityText: string;
   fromAvatarUrl?: string | null;
   toIdentityText: string;
@@ -40,7 +43,7 @@ function IdentityInline({
   return (
     <span className="receipt-identity">
       <ReceiptAvatar
-        className="avatar avatar-xs receipt-avatar-inline"
+        className="receipt-avatar-inline"
         label={label}
         avatarUrl={avatarUrl}
       />
@@ -122,23 +125,56 @@ function SwapTokenInline({ token }: { token: SwapTokenView }) {
   return (
     <span className="receipt-overview-amount">
       {token.imageUrl ? (
-        <span className="avatar avatar-xs receipt-token-strip">
-          <img
-            src={token.imageUrl}
-            alt=""
-            width={16}
-            height={16}
-          />
+        <span className="receipt-token-strip">
+          <img src={token.imageUrl} alt="" width={20} height={20} />
         </span>
       ) : null}
-      <strong><ReceiptTokenAmount amount={token.amount} /></strong>
+      <strong>
+        <ReceiptTokenAmount amount={token.amount} />
+      </strong>
       <span className="receipt-overview-symbol">{token.symbol}</span>
+    </span>
+  );
+}
+
+function kindLabel(variant: OverviewVariant) {
+  switch (variant) {
+    case "swap":
+      return "Swap";
+    case "contract_call":
+      return "Contract call";
+    case "transaction":
+      return "Transaction";
+    default:
+      return "Transfer";
+  }
+}
+
+function RelativeTime({
+  relativeTime,
+  localTimeText,
+}: {
+  relativeTime: string;
+  localTimeText?: string;
+}) {
+  const tip = localTimeText?.trim();
+  if (!tip) {
+    return <span className="receipt-hero-time">{relativeTime}</span>;
+  }
+  return (
+    <span className="receipt-hero-time-tip" tabIndex={0}>
+      <span className="receipt-hero-time receipt-hero-time--interactive">{relativeTime}</span>
+      <span className="receipt-tooltip" role="tooltip">
+        {tip}
+      </span>
     </span>
   );
 }
 
 export default function OverviewSection({
   variant,
+  statusLabel,
+  statusClass,
   methodPhrase,
   transactionNote,
   usdValue,
@@ -146,6 +182,7 @@ export default function OverviewSection({
   tokenSymbol,
   tokenLogoUrl,
   relativeTime,
+  localTimeText,
   fromIdentityText,
   fromAvatarUrl,
   toIdentityText,
@@ -156,21 +193,67 @@ export default function OverviewSection({
   swap,
 }: OverviewCardProps) {
   const price = usdValue.trim();
+  const hasPrice = Boolean(price && price !== "-");
+  const hasRelativeTime = Boolean(relativeTime && relativeTime !== "-");
   const title = (methodPhrase ?? "").trim() || "Contract";
 
-  const flow =
-    variant === "swap" && swap ? (
-      <>
-        <p className="receipt-overview-line receipt-overview-line--main">
-          <span className="receipt-overview-verb">swap</span>
-          <SwapTokenInline token={swap.from} />
-          <span className="receipt-overview-prep" aria-hidden>
-            →
-          </span>
-          <SwapTokenInline token={swap.to} />
-        </p>
-        <p className="receipt-overview-line receipt-overview-line--sub">
-          <span className="receipt-overview-prep">by</span>
+  return (
+    <section className="receipt-hero" data-variant={variant}>
+      <div className="receipt-hero-top">
+        <span className="receipt-hero-kind">
+          <span className="receipt-hero-network-icon" aria-hidden="true" />
+          {chainName ? <span>{chainName}</span> : null}
+          <span>{chainName ? `· ${kindLabel(variant)}` : kindLabel(variant)}</span>
+        </span>
+        <span className={`receipt-status ${statusClass}`}>{statusLabel}</span>
+      </div>
+
+      <div className="receipt-hero-headline">
+        {hasPrice ? <UsdPriceRow value={price} /> : null}
+
+        {variant === "swap" && swap ? (
+          <div
+            className={`receipt-hero-primary-row${hasPrice ? "" : " receipt-hero-primary-row--standalone"}`}
+          >
+            <SwapTokenInline token={swap.from} />
+            <span className="receipt-overview-swap-arrow" aria-hidden="true">
+              →
+            </span>
+            <SwapTokenInline token={swap.to} />
+          </div>
+        ) : variant === "transaction" ? (
+          <div className="receipt-hero-primary-row receipt-hero-primary-row--standalone">
+            <span className="receipt-overview-method">
+              {title === "Contract" ? "Transaction" : title}
+            </span>
+          </div>
+        ) : variant === "contract_call" ? (
+          <div className="receipt-hero-primary-row receipt-hero-primary-row--standalone">
+            <span className="receipt-overview-method">{title}</span>
+            <span className="receipt-overview-method-badge">Function</span>
+          </div>
+        ) : (
+          <div
+            className={`receipt-hero-primary-row${hasPrice ? "" : " receipt-hero-primary-row--standalone"}`}
+          >
+            <span className="receipt-overview-amount">
+              {tokenLogoUrl ? (
+                <span className="receipt-token-strip">
+                  <img src={tokenLogoUrl} alt="" width={20} height={20} />
+                </span>
+              ) : null}
+              <strong>
+                <ReceiptTokenAmount amount={amount} />
+              </strong>
+              <span className="receipt-overview-symbol">{tokenSymbol}</span>
+            </span>
+          </div>
+        )}
+      </div>
+
+      {variant === "swap" && swap ? (
+        <p className="receipt-hero-copy">
+          <span className="receipt-overview-prep">Swapped by</span>
           <IdentityInline label={fromIdentityText} avatarUrl={fromAvatarUrl} />
           {dexName?.trim() ? (
             <>
@@ -181,83 +264,48 @@ export default function OverviewSection({
                     className="receipt-overview-dex-icon"
                     src={dexIcon}
                     alt=""
-                    width={14}
-                    height={14}
+                    width={15}
+                    height={15}
                   />
                 ) : null}
                 <span className="receipt-overview-chain">{dexName}</span>
               </span>
             </>
           ) : null}
-          <span className="receipt-overview-time">{relativeTime}</span>
-        </p>
-      </>
-    ) : variant === "transaction" ? (
-      <>
-        <p className="receipt-overview-line receipt-overview-line--main">
-          <span className="receipt-overview-method">{title === "Contract" ? "Transaction" : title}</span>
-          {relativeTime !== "-" && <span className="receipt-overview-time">{relativeTime}</span>}
-        </p>
-        {transactionNote && <p className="receipt-overview-line receipt-overview-line--sub">{transactionNote}</p>}
-      </>
-    ) : variant === "contract_call" ? (
-      <>
-        <p className="receipt-overview-line receipt-overview-line--main">
-          <span className="receipt-overview-verb">call</span>
-          <span className="receipt-overview-method">{title}</span>
-          <span className="label label-rounded receipt-overview-method-badge">
-            Function
-          </span>
-        </p>
-        <p className="receipt-overview-line receipt-overview-line--sub">
-          <span className="receipt-overview-prep">by</span>
-          <IdentityInline label={fromIdentityText} avatarUrl={fromAvatarUrl} />
-          {chainName ? (
-            <>
-              <span className="receipt-overview-prep">on</span>
-              <span className="receipt-overview-chain">{chainName}</span>
-            </>
+          {hasRelativeTime ? (
+            <RelativeTime relativeTime={relativeTime} localTimeText={localTimeText} />
           ) : null}
-          <span className="receipt-overview-time">{relativeTime}</span>
         </p>
-      </>
-    ) : (
-      <>
-        <p className="receipt-overview-line receipt-overview-line--main">
-          <span className="receipt-overview-verb">sent</span>
-          <span className="receipt-overview-amount">
-            {tokenLogoUrl ? (
-              <span className="avatar avatar-xs receipt-token-strip">
-                <img
-                  src={tokenLogoUrl}
-                  alt=""
-                  width={16}
-                  height={16}
-                />
-              </span>
+      ) : variant === "transaction" ? (
+        transactionNote || hasRelativeTime ? (
+          <p className="receipt-hero-copy">
+            {transactionNote ? <span>{transactionNote}</span> : null}
+            {hasRelativeTime ? (
+              <RelativeTime relativeTime={relativeTime} localTimeText={localTimeText} />
             ) : null}
-            <strong><ReceiptTokenAmount amount={amount} /></strong>
-            <span className="receipt-overview-symbol">{tokenSymbol}</span>
-          </span>
+          </p>
+        ) : null
+      ) : variant === "contract_call" ? (
+        <p className="receipt-hero-copy">
+          <span className="receipt-overview-prep">Called by</span>
+          <IdentityInline label={fromIdentityText} avatarUrl={fromAvatarUrl} />
+          <span className="receipt-overview-prep">on</span>
+          <IdentityInline label={toIdentityText} avatarUrl={toAvatarUrl} />
+          {hasRelativeTime ? (
+            <RelativeTime relativeTime={relativeTime} localTimeText={localTimeText} />
+          ) : null}
         </p>
-        <p className="receipt-overview-line receipt-overview-line--sub">
-          <span className="receipt-identity">
-            <span className="receipt-overview-prep">from</span>
-            <IdentityInline label={fromIdentityText} avatarUrl={fromAvatarUrl} />
-          </span>
-          <span className="receipt-identity">
-            <span className="receipt-overview-prep">to</span>
-            <IdentityInline label={toIdentityText} avatarUrl={toAvatarUrl} />
-          </span>
-          <span className="receipt-overview-time">{relativeTime}</span>
+      ) : (
+        <p className="receipt-hero-copy">
+          <span className="receipt-overview-prep">Sent from</span>
+          <IdentityInline label={fromIdentityText} avatarUrl={fromAvatarUrl} />
+          <span className="receipt-overview-prep">to</span>
+          <IdentityInline label={toIdentityText} avatarUrl={toAvatarUrl} />
+          {hasRelativeTime ? (
+            <RelativeTime relativeTime={relativeTime} localTimeText={localTimeText} />
+          ) : null}
         </p>
-      </>
-    );
-
-  return (
-    <section className="receipt-overview" data-receipt-drag data-variant={variant}>
-      {price && price !== "-" ? <UsdPriceRow value={price} /> : null}
-      <div className="receipt-overview-flow" data-receipt-drag>{flow}</div>
+      )}
     </section>
   );
 }

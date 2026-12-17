@@ -6,29 +6,29 @@ Transaction receipt viewer for EVM and other blockchain networks.
 
 | Network | Route / API `chain` | Chain ID | Transaction source |
 |----------|---------------------|---------:|--------------------|
-| Ethereum | `eth` | 1 | Etherscan V2 |
+| Ethereum | `ethereum`, `eth` | 1 | Etherscan V2 |
 | Base | `base` | 8453 | Etherscan V2 |
-| BNB Chain | `bsc` | 56 | Etherscan V2 |
-| Arbitrum | `arb` | 42161 | Etherscan V2 |
-| Optimism | `op` | 10 | Etherscan V2 |
+| BNB Chain | `bsc`, `bnb` | 56 | Etherscan V2 |
+| Arbitrum | `arbitrum`, `arb` | 42161 | Etherscan V2 |
+| Optimism | `optimism`, `op` | 10 | Etherscan V2 |
 | Lens | `lens` | 232 | Public RPC |
-| Polygon | `polygon` | 137 | Public RPC |
-| Avalanche | `avalanche` | 43114 | Public RPC |
-| Gnosis | `gnosis` | 100 | Public RPC |
+| Polygon | `polygon`, `matic`, `pol` | 137 | Public RPC |
+| Avalanche | `avalanche`, `avax` | 43114 | Public RPC |
+| Gnosis | `gnosis`, `xdai`, `gno` | 100 | Public RPC |
 | Mantle | `mantle` | 5000 | Public RPC |
-| World Chain | `world` | 480 | Public RPC |
+| World Chain | `world`, `worldchain` | 480 | Public RPC |
 | Plasma | `plasma` | 9745 | Public RPC |
 | Unichain | `unichain` | 130 | Public RPC |
 | Scroll | `scroll` | 534352 | Public RPC |
 | Linea | `linea` | 59144 | Public RPC |
-| zkSync Era | `zksync` | 324 | Public RPC |
+| zkSync Era | `zksync`, `zksync-era` | 324 | Public RPC |
 | Zora | `zora` | 7777777 | Public RPC |
-| Arbitrum Nova | `nova` | 42170 | Public RPC |
-| X Layer | `xlayer` | 196 | Public RPC |
+| Arbitrum Nova | `arbitrum-nova`, `nova` | 42170 | Public RPC |
+| X Layer | `xlayer`, `x-layer` | 196 | Public RPC |
 | ApeChain | `apechain` | 33139 | Public RPC |
 | Flow | `flow` | 747 | Public RPC |
-| Fantom | `fantom` | 250 | Public RPC |
-| Conflux eSpace | `conflux` | 1030 | Public RPC |
+| Fantom | `fantom`, `ftm` | 250 | Public RPC |
+| Conflux eSpace | `conflux`, `cfx` | 1030 | Public RPC |
 
 Use `/<chain>/<txHash>` for the receipt page or
 `/api/tx/<txHash>?chain=<chain>` for JSON. Receipt defines the supported route

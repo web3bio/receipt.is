@@ -1,6 +1,6 @@
 {
   "name": "web3bio-receipt",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -17,7 +17,7 @@
     "next": "16.2.6",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "web3bio-profile-kit": "0.2.22"
+    "web3bio-profile-kit": "0.2.25"
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "^1.19.0",
