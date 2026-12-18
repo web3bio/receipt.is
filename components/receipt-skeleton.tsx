@@ -8,41 +8,40 @@ export default function ReceiptSkeleton() {
 
       <section className="receipt-hero">
         <div className="receipt-hero-top">
-          <div className="receipt-skeleton" style={{ width: 112, height: 16 }} />
-          <div className="receipt-skeleton receipt-skeleton--pill" style={{ width: 84, height: 26 }} />
+          <div className="receipt-hero-kind">
+            <div className="receipt-skeleton receipt-skeleton--pill" style={{ width: 76, height: 22 }} />
+            <div className="receipt-skeleton" style={{ width: 112, height: 16 }} />
+          </div>
+          <div className="receipt-skeleton" style={{ width: 72, height: 14 }} />
         </div>
         <div className="receipt-hero-headline">
           <div className="receipt-skeleton" style={{ width: 210, height: 52, marginInline: "auto" }} />
           <div className="receipt-skeleton" style={{ width: 132, height: 22, margin: "12px auto 0" }} />
         </div>
-        <div className="receipt-hero-copy">
-          <div className="receipt-skeleton" style={{ width: "78%", height: 18 }} />
-        </div>
-      </section>
-
-      <section className="receipt-section receipt-flow-tile">
-        <div className="receipt-party">
-          <div className="receipt-skeleton" style={{ width: 34, height: 12, marginBottom: 8 }} />
-          <div className="receipt-party-body">
-            <div className="receipt-skeleton receipt-skeleton--avatar" />
-            <div className="receipt-party-info" style={{ gap: 6 }}>
-              <div className="receipt-skeleton" style={{ width: "42%", height: 16 }} />
-              <div className="receipt-skeleton" style={{ width: "86%", height: 13 }} />
+        <div className="receipt-hero-parties">
+          <div className="receipt-party">
+            <div className="receipt-skeleton" style={{ width: 34, height: 12, marginBottom: 8 }} />
+            <div className="receipt-party-body">
+              <div className="receipt-skeleton receipt-skeleton--avatar" />
+              <div className="receipt-party-info" style={{ gap: 6 }}>
+                <div className="receipt-skeleton" style={{ width: "42%", height: 16 }} />
+                <div className="receipt-skeleton" style={{ width: "86%", height: 13 }} />
+              </div>
             </div>
           </div>
-        </div>
-        <div className="receipt-flow-divider" aria-hidden="true">
-          <span className="receipt-flow-line" />
-          <div className="receipt-skeleton receipt-skeleton--pill" style={{ width: 22, height: 22 }} />
-          <span className="receipt-flow-line" />
-        </div>
-        <div className="receipt-party">
-          <div className="receipt-skeleton" style={{ width: 20, height: 12, marginBottom: 8 }} />
-          <div className="receipt-party-body">
-            <div className="receipt-skeleton receipt-skeleton--avatar" />
-            <div className="receipt-party-info" style={{ gap: 6 }}>
-              <div className="receipt-skeleton" style={{ width: "42%", height: 16 }} />
-              <div className="receipt-skeleton" style={{ width: "86%", height: 13 }} />
+          <div className="receipt-flow-divider" aria-hidden="true">
+            <span className="receipt-flow-line" />
+            <div className="receipt-skeleton receipt-skeleton--pill" style={{ width: 22, height: 22 }} />
+            <span className="receipt-flow-line" />
+          </div>
+          <div className="receipt-party">
+            <div className="receipt-skeleton" style={{ width: 20, height: 12, marginBottom: 8 }} />
+            <div className="receipt-party-body">
+              <div className="receipt-skeleton receipt-skeleton--avatar" />
+              <div className="receipt-party-info" style={{ gap: 6 }}>
+                <div className="receipt-skeleton" style={{ width: "42%", height: 16 }} />
+                <div className="receipt-skeleton" style={{ width: "86%", height: 13 }} />
+              </div>
             </div>
           </div>
         </div>
@@ -63,7 +62,7 @@ export default function ReceiptSkeleton() {
       </section>
 
       <div className="receipt-actions receipt-actions--bottom">
-        <div className="receipt-skeleton receipt-skeleton--pill" style={{ width: 164, height: 40 }} />
+        <div className="receipt-skeleton receipt-skeleton--pill" style={{ width: 140, height: 32 }} />
       </div>
     </article>
   );

@@ -20,7 +20,7 @@ import {
   buildReceiptMetadata,
   SITE_NAME,
 } from "@/lib/receipt-metadata";
-import { receiptErrorMessage } from "@/lib/tx-errors";
+import { NETWORK_UNAVAILABLE_ERROR, receiptErrorMessage } from "@/lib/tx-errors";
 import { getCachedTxReceipt } from "@/lib/tx-receipt-cache";
 import { toReceiptData, type TxReceiptData } from "@/lib/types";
 
@@ -85,9 +85,17 @@ function ErrorState({ message }: { message: string }) {
       <section className="receipt-error-tile" role="alert">
         <h1 className="receipt-error-title">Unable to load receipt</h1>
         <p className="receipt-error-message">{message}</p>
-        <Link href="/" className="capsule capsule-quiet">
+        <Link href="/" className="capsule capsule-quiet capsule--sm">
+          <svg className="capsule-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M12.5 8h-9m0 0 3.5-3.5M3.5 8 7 11.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
           <span>Back to home</span>
-          <span className="capsule-arrow" aria-hidden="true">→</span>
         </Link>
       </section>
     </article>
@@ -111,9 +119,7 @@ async function TxContent({ chain, hash }: { chain: string; hash: string }) {
 
   const apiKey = process.env.ETHERSCAN_API_KEY;
   if (!isNativeChain(chainKey) && !getPublicRpcUrl(chainKey) && !apiKey) {
-    return (
-      <ErrorState message="Missing ETHERSCAN_API_KEY in environment variables." />
-    );
+    return <ErrorState message={NETWORK_UNAVAILABLE_ERROR} />;
   }
 
   let receiptData: TxReceiptData;

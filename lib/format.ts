@@ -90,15 +90,44 @@ export function formatBlockTimestampRelative(timestampHexOrUnix?: string) {
   });
 }
 
+export function parseQuantityBigInt(raw?: string | null): bigint | null {
+  if (raw == null || String(raw).trim() === "") return null;
+  const trimmed = String(raw).trim();
+  try {
+    return BigInt(trimmed);
+  } catch {
+    return null;
+  }
+}
+
 export function formatBlockNumberReadable(raw?: string) {
   if (raw == null || String(raw).trim() === "") return "-";
   const trimmed = String(raw).trim();
-  try {
-    const n = trimmed.startsWith("0x") ? BigInt(trimmed) : BigInt(trimmed);
-    return n.toString();
-  } catch {
-    return trimmed;
-  }
+  const n = parseQuantityBigInt(trimmed);
+  return n !== null ? n.toString() : trimmed;
+}
+
+export function formatIntegerGrouped(raw?: string) {
+  const n = parseQuantityBigInt(raw);
+  if (n === null) return null;
+  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+export function formatGwei(weiRaw?: string) {
+  const wei = parseQuantityBigInt(weiRaw);
+  if (wei === null) return null;
+  const rawGwei = formatAmount(wei.toString(), "9");
+  const formatted = formatTokenAmount(rawGwei).text;
+  return `${formatted} Gwei`;
+}
+
+export function normalizeUsdText(raw: string) {
+  return raw
+    .trim()
+    .replace(/\u00a0/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^<\s*US\$/i, "< $")
+    .replace(/^US\$/i, "$");
 }
 
 export function formatAmount(value?: string, decimals?: string) {

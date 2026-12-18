@@ -464,7 +464,7 @@ export async function buildTxReceipt(
       const cg = await fetchTokenInfo(chain, txToNorm);
       if (cg?.tokenName?.trim() || cg?.symbol?.trim()) {
         calledContract = cg;
-      } else if (etherscanKey) {
+      } else {
         const verified = await fetchVerifiedContractName(
           chainId,
           txToNorm,
@@ -475,12 +475,6 @@ export async function buildTxReceipt(
         }
       }
     }
-  }
-
-  let ethUsd: string | null = null;
-  if (externalType === "native_transfer" && erc20Transfers.length === 0) {
-    const cgNative = await cgNativeUsd(chain);
-    ethUsd = cgNative ?? (etherscanKey ? await fetchNativeUsd(chainId, etherscanKey) : null);
   }
 
   const txStatus = mapTxStatus((receipt?.status as string | undefined) ?? undefined);
@@ -510,10 +504,12 @@ export async function buildTxReceipt(
   const transfer = externalType === "contract_call" && !swap ? selectedTransfer : undefined;
   const { from: fromAddress, to: toAddress } = receiptParties(transaction, transfer);
   const enrichmentSignal = rpcUrl ? AbortSignal.timeout(RPC_ENRICHMENT_TIMEOUT_MS) : undefined;
-  const [fromProfile, toProfile] = await Promise.all([
+  const [fromProfile, toProfile, cgNative] = await Promise.all([
     resolveNsProfile(fromAddress ?? "", enrichmentSignal),
     resolveNsProfile(toAddress ?? "", enrichmentSignal),
+    cgNativeUsd(chain),
   ]);
+  const ethUsd = cgNative ?? (etherscanKey ? await fetchNativeUsd(chainId, etherscanKey) : null);
 
   return {
     chain,

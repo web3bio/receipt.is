@@ -24,7 +24,7 @@ export default function Home() {
       <div className="receipt-band" aria-hidden="true" />
       <main className="receipt-main">
       <header className="receipt-header">
-        <h1 className="receipt-brand">Web3 Receipt</h1>
+        <h1 className="receipt-brand">Receipt.is</h1>
         <span className="receipt-header-link">{chains.length} networks</span>
       </header>
 
@@ -59,7 +59,7 @@ export default function Home() {
       </section>
 
       <footer className="receipt-page-footer">
-        <span>Web3 Receipt</span>
+        <span>Receipt.is</span>
         <span>EVM · Bitcoin · Solana · Sui · Aptos · TON</span>
       </footer>
     </main>

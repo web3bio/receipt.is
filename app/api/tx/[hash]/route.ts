@@ -7,7 +7,11 @@ import {
   getReceiptNetwork,
 } from "@/lib/chain";
 import { getPublicRpcUrl } from "@/lib/evm-rpc";
-import { receiptErrorMessage, receiptErrorStatus } from "@/lib/tx-errors";
+import {
+  NETWORK_UNAVAILABLE_ERROR,
+  receiptErrorMessage,
+  receiptErrorStatus,
+} from "@/lib/tx-errors";
 import { getCachedTxReceipt } from "@/lib/tx-receipt-cache";
 
 export const dynamic = "force-dynamic";
@@ -40,8 +44,8 @@ export async function GET(
 
     if (!isNativeChain(chain) && !getPublicRpcUrl(chain) && !apiKey) {
       return Response.json(
-        { error: "Missing ETHERSCAN_API_KEY in environment variables." },
-        { status: 500 },
+        { error: NETWORK_UNAVAILABLE_ERROR },
+        { status: 503 },
       );
     }
 

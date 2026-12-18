@@ -53,12 +53,27 @@ export default function ReceiptLookup({ chains }: { chains: ChainOption[] }) {
         </span>
         <button
           type="submit"
-          className="capsule capsule-primary"
+          className="capsule capsule-quiet capsule--sm"
           disabled={!trimmed}
           style={!trimmed ? { opacity: 0.45, cursor: "default" } : undefined}
         >
+          <svg className="capsule-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M6.5 3.5H4.25A1.25 1.25 0 0 0 3 4.75v7A1.25 1.25 0 0 0 4.25 13h7a1.25 1.25 0 0 0 1.25-1.25V9.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M9.5 3H13v3.5M13 3 7.5 8.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
           <span>Open receipt</span>
-          <span className="capsule-arrow" aria-hidden="true">→</span>
         </button>
       </div>
     </form>

@@ -6,11 +6,11 @@ Transaction receipt viewer for EVM and other blockchain networks.
 
 | Network | Route / API `chain` | Chain ID | Transaction source |
 |----------|---------------------|---------:|--------------------|
-| Ethereum | `ethereum`, `eth` | 1 | Etherscan V2 |
-| Base | `base` | 8453 | Etherscan V2 |
-| BNB Chain | `bsc`, `bnb` | 56 | Etherscan V2 |
-| Arbitrum | `arbitrum`, `arb` | 42161 | Etherscan V2 |
-| Optimism | `optimism`, `op` | 10 | Etherscan V2 |
+| Ethereum | `ethereum`, `eth` | 1 | Public RPC (Alchemy) |
+| Base | `base` | 8453 | Public RPC (Alchemy) |
+| BNB Chain | `bsc`, `bnb` | 56 | Public RPC (Alchemy) |
+| Arbitrum | `arbitrum`, `arb` | 42161 | Public RPC (Alchemy) |
+| Optimism | `optimism`, `op` | 10 | Public RPC |
 | Lens | `lens` | 232 | Public RPC |
 | Polygon | `polygon`, `matic`, `pol` | 137 | Public RPC |
 | Avalanche | `avalanche`, `avax` | 43114 | Public RPC |

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/receipt-metadata";
 import "@/styles/receipt.scss";
 
@@ -40,6 +41,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const gaId = (process.env.NEXT_PUBLIC_GA_ID ?? process.env.GA_ID)?.trim();
+
   return (
     <html lang="en" className={`${inter.variable} ${geistMono.variable}`}>
       <body>
@@ -53,6 +56,20 @@ export default function RootLayout({
           <div />
         </div>
         {children}
+        {gaId ? (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`}
+              strategy="afterInteractive"
+            />
+            <Script id="google-analytics" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', ${JSON.stringify(gaId)});`}
+            </Script>
+          </>
+        ) : null}
       </body>
     </html>
   );

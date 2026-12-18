@@ -18,9 +18,9 @@ import {
 import { receiptParties, selectReceiptTransfer } from "@/lib/receipt-transfer";
 import type { TokenInfo, TxReceiptData } from "@/lib/types";
 
-export const SITE_NAME = "Web3 Receipt";
+export const SITE_NAME = "Receipt.is";
 export const SITE_URL = "https://receipt.is";
-export const SITE_TITLE = "Web3 Receipt — Human-Readable On-Chain Transaction Receipts";
+export const SITE_TITLE = "Receipt.is — Human-Readable On-Chain Transaction Receipts";
 export const SITE_DESCRIPTION = `Clean, shareable receipts for on-chain transactions across ${SUPPORTED_CHAINS.length} networks — with resolved Web3 identities, token amounts, USD values, and swap summaries.`;
 
 function normalizeUsd(raw: string) {

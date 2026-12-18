@@ -13,11 +13,15 @@ import {
   formatAmount,
   formatBlockNumberReadable,
   formatBlockTimestamp,
+  formatGwei,
+  formatIntegerGrouped,
   formatOverviewContractMethodPhrase,
   formatText,
   formatUsdFromTokenRaw,
   getStatusClass,
   getStatusLabel,
+  normalizeUsdText,
+  parseQuantityBigInt,
   type BlockTimestampMode,
   type ParsedProfile,
 } from "@/lib/format";
@@ -135,7 +139,7 @@ function ShareButton() {
   );
 }
 
-function HashCopyButton({ value }: { value: string }) {
+function CopyIconButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -160,8 +164,8 @@ function HashCopyButton({ value }: { value: string }) {
       type="button"
       className="receipt-icon-copy-btn"
       onClick={onCopy}
-      aria-label={copied ? "Copied transaction hash" : "Copy transaction hash"}
-      title={copied ? "Copied" : "Copy transaction hash"}
+      aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
+      title={copied ? "Copied" : `Copy ${label}`}
     >
       {copied ? (
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -255,6 +259,140 @@ const TIME_MODES: { value: BlockTimestampMode; label: string }[] = [
   { value: "unix", label: "Unix" },
 ];
 
+function TimeDropdown({
+  blockTs,
+  hydrated,
+  mode,
+  onChange,
+}: {
+  blockTs?: string;
+  hydrated: boolean;
+  mode: BlockTimestampMode;
+  onChange: (mode: BlockTimestampMode) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const values: Record<BlockTimestampMode, string> = {
+    local: hydrated ? formatBlockTimestamp(blockTs, "local") : "-",
+    utc: formatBlockTimestamp(blockTs, "utc"),
+    unix: formatBlockTimestamp(blockTs, "unix"),
+  };
+
+  const activeMode = TIME_MODES.find((item) => item.value === mode) ?? TIME_MODES[0];
+  const currentText = values[mode].trim() || "-";
+
+  const onCopyTime = async () => {
+    if (!currentText || currentText === "-") return;
+    await navigator.clipboard.writeText(currentText);
+    setCopied(true);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 2000);
+  };
+
+  if (!blockTs) {
+    return <span className="receipt-detail-time-main">-</span>;
+  }
+
+  return (
+    <div className="receipt-time-menu" ref={rootRef}>
+      <button
+        type="button"
+        className="receipt-time-copy"
+        onClick={onCopyTime}
+        aria-label={copied ? "Copied timestamp" : `Copy ${activeMode.label} timestamp`}
+        title={copied ? "Copied" : "Click to copy"}
+      >
+        <span className="receipt-detail-time-main">{copied ? "Copied" : currentText}</span>
+      </button>
+      <button
+        type="button"
+        className="receipt-time-trigger-badge"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Time format: ${activeMode.label}`}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span>{activeMode.label}</span>
+        <svg
+          className="receipt-time-trigger-chevron"
+          viewBox="0 0 12 12"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M3 4.5 6 7.5 9 4.5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+      {open ? (
+        <div className="receipt-time-popover" role="menu" aria-label="Time display mode">
+          {TIME_MODES.map((item) => {
+            const active = item.value === mode;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active}
+                className="receipt-time-option"
+                onClick={() => {
+                  onChange(item.value);
+                  setOpen(false);
+                }}
+              >
+                <span className="receipt-time-option-label">{item.label}</span>
+                <span
+                  className={
+                    item.value === "unix"
+                      ? "receipt-time-option-value receipt-time-option-value--mono"
+                      : "receipt-time-option-value"
+                  }
+                >
+                  {values[item.value]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export default function ReceiptCard({
   chain,
   hash,
@@ -328,7 +466,6 @@ export default function ReceiptCard({
     : tokenDecimals !== undefined ? formatAmount(pricingTransfer?.value, tokenDecimals) : "-");
   const blockTs = data.blockTimestamp;
   const localTimeText = hydrated ? formatBlockTimestamp(blockTs, "local") : "";
-  const timeText = timeMode === "local" && !hydrated ? "-" : formatBlockTimestamp(blockTs, timeMode);
   const fromProfile = buildProfileView(data.from, fromAddress, Boolean(details));
   const toProfile = buildProfileView(data.to, toAddress, Boolean(details));
   const blockNumRaw = tx.blockNumber as string | undefined;
@@ -383,6 +520,21 @@ export default function ReceiptCard({
   const showParties = !hasMultipleTransfers && (fromAddress || toAddress || !details);
   const showActivity = hasMultipleTransfers || entries.length > 0;
 
+  const evmFee = useMemo(() => {
+    if (details) return null;
+    const gasUsed = parseQuantityBigInt(data.gasUsed);
+    const gasPrice = parseQuantityBigInt(data.gasPrice);
+    if (gasUsed === null || gasPrice === null) return null;
+    const feeWei = (gasUsed * gasPrice).toString();
+    const amount = formatAmount(feeWei, "18");
+    const symbol = getNativeSymbol(chain);
+    const rawUsd = formatUsdFromTokenRaw(feeWei, "18", data.ethUsd);
+    const usd = rawUsd && rawUsd !== "-" ? normalizeUsdText(rawUsd) : null;
+    const gasUsedText = formatIntegerGrouped(data.gasUsed);
+    const gasPriceGwei = formatGwei(data.gasPrice);
+    return { amount, symbol, usd, gasUsedText, gasPriceGwei };
+  }, [chain, data.ethUsd, data.gasPrice, data.gasUsed, details]);
+
   return (
     <ReceiptSurface>
       <header className="receipt-header">
@@ -412,61 +564,49 @@ export default function ReceiptCard({
         dexName={isSwap ? (swapView?.dexName ?? null) : null}
         dexIcon={isSwap ? (swapView?.dexIcon ?? null) : null}
         swap={isSwap && swapView ? { from: swapView.from, to: swapView.to } : null}
-        fromIdentityText={fromProfile.identityText}
-        fromAvatarUrl={fromProfile.avatarUrl}
-        toIdentityText={
-          isContractCall && toAddress
-            ? contractLabelForTo(toAddress, data, toProfile.identityText)
-            : toProfile.identityText
-        }
-        toAvatarUrl={
-          isContractCall && toAddress
-            ? avatarForTo(toAddress, data, toProfile.avatarUrl)
-            : toProfile.avatarUrl
-        }
-      />
-
-      {showParties ? (
-        <section className="receipt-section receipt-flow-tile">
-          <AddressSection
-            title="From"
-            name={fromProfile.partyName}
-            handle={fromProfile.partyHandle}
-            address={fromProfile.addressValue ?? fromAddress}
-            avatarUrl={fromProfile.avatarUrl}
-          />
-          <div className="receipt-flow-divider" aria-hidden="true">
-            <span className="receipt-flow-line" />
-            <span className="receipt-flow-arrow">
-              <svg viewBox="0 0 16 16" fill="none">
-                <path
-                  d="M8 3.25v9.5m0 0-3.5-3.5M8 12.75l3.5-3.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-            <span className="receipt-flow-line" />
-          </div>
-          <AddressSection
-            title={isContractCall ? "Contract" : "To"}
-            name={
-              isContractCall && toAddress
-                ? contractLabelForTo(toAddress, data, toProfile.partyName ?? "") || undefined
-                : toProfile.partyName
-            }
-            handle={isContractCall ? undefined : toProfile.partyHandle}
-            address={toProfile.addressValue ?? toAddress}
-            avatarUrl={
-              isContractCall && toAddress
-                ? avatarForTo(toAddress, data, toProfile.avatarUrl)
-                : toProfile.avatarUrl
-            }
-          />
-        </section>
-      ) : null}
+      >
+        {showParties ? (
+          <>
+            <AddressSection
+              title="From"
+              name={fromProfile.partyName}
+              handle={fromProfile.partyHandle}
+              address={fromProfile.addressValue ?? fromAddress}
+              avatarUrl={fromProfile.avatarUrl}
+            />
+            <div className="receipt-flow-divider" aria-hidden="true">
+              <span className="receipt-flow-line" />
+              <span className="receipt-flow-arrow">
+                <svg viewBox="0 0 16 16" fill="none">
+                  <path
+                    d="M8 3.25v9.5m0 0-3.5-3.5M8 12.75l3.5-3.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+              <span className="receipt-flow-line" />
+            </div>
+            <AddressSection
+              title={isContractCall ? "Contract" : "To"}
+              name={
+                isContractCall && toAddress
+                  ? contractLabelForTo(toAddress, data, toProfile.partyName ?? "") || undefined
+                  : toProfile.partyName
+              }
+              handle={isContractCall ? undefined : toProfile.partyHandle}
+              address={toProfile.addressValue ?? toAddress}
+              avatarUrl={
+                isContractCall && toAddress
+                  ? avatarForTo(toAddress, data, toProfile.avatarUrl)
+                  : toProfile.avatarUrl
+              }
+            />
+          </>
+        ) : null}
+      </OverviewSection>
 
       {showActivity ? (
         <section className="receipt-section" aria-labelledby="receipt-activity-heading">
@@ -521,22 +661,12 @@ export default function ReceiptCard({
             <li className="receipt-detail-row">
               <span className="receipt-detail-label">Time</span>
               <div className="receipt-detail-time">
-                <span className="receipt-detail-time-main">
-                  {timeText.trim() ? timeText : "-"}
-                </span>
-                <div className="receipt-time-switch" role="group" aria-label="Time display mode">
-                  {TIME_MODES.map((mode) => (
-                    <button
-                      key={mode.value}
-                      type="button"
-                      className="receipt-time-switch-btn"
-                      aria-pressed={timeMode === mode.value}
-                      onClick={() => setTimeMode(mode.value)}
-                    >
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
+                <TimeDropdown
+                  blockTs={blockTs}
+                  hydrated={hydrated}
+                  mode={timeMode}
+                  onChange={setTimeMode}
+                />
               </div>
             </li>
             <DetailRow
@@ -546,6 +676,26 @@ export default function ReceiptCard({
             <DetailRow label="Block" value={blockNumberDisplay} />
             {details?.fee ? (
               <DetailRow label="Fee" value={<DetailAmount value={details.fee} />} />
+            ) : evmFee ? (
+              <DetailRow
+                label="Fee"
+                value={
+                  <>
+                    <span>
+                      <ReceiptTokenAmount amount={evmFee.amount} /> {evmFee.symbol}
+                      {evmFee.usd ? (
+                        <span className="receipt-detail-muted"> ({evmFee.usd})</span>
+                      ) : null}
+                    </span>
+                    {evmFee.gasUsedText ? (
+                      <span className="receipt-detail-sub">
+                        {evmFee.gasUsedText} gas
+                        {evmFee.gasPriceGwei ? ` · ${evmFee.gasPriceGwei}` : ""}
+                      </span>
+                    ) : null}
+                  </>
+                }
+              />
             ) : null}
             <li className="receipt-detail-row receipt-detail-row--hash">
               <span className="receipt-detail-label">Transaction Hash</span>
@@ -557,7 +707,7 @@ export default function ReceiptCard({
                   >
                     {hash}
                   </span>
-                  <HashCopyButton value={hash} />
+                  <CopyIconButton value={hash} label="transaction hash" />
                 </span>
               </span>
             </li>
@@ -594,9 +744,8 @@ export default function ReceiptCard({
         </div>
       ) : null}
 
-      <footer className="receipt-page-footer">
-        <Link href="/">Web3 Receipt</Link>
-        <span>{chainDisplayName}</span>
+      <footer className="receipt-page-footer receipt-page-footer--center">
+        <Link href="/">Receipt.is</Link>
       </footer>
     </ReceiptSurface>
   );

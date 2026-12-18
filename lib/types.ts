@@ -75,11 +75,19 @@ export type TxReceiptData = Pick<TxReceiptPayload,
 > & {
   transaction: Pick<JsonRecord, "from" | "to" | "value" | "blockNumber">;
   blockTimestamp?: string;
+  gasUsed?: string;
+  gasPrice?: string;
   transfers: ReceiptTransferData[];
   nativeDetails?: Omit<NativeReceiptDetails, "finalized">;
   from?: ParsedProfile;
   to?: ParsedProfile;
 };
+
+function asQuantityString(value: unknown): string | undefined {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return undefined;
+}
 
 export function toReceiptData(payload: TxReceiptPayload): TxReceiptData {
   const {
@@ -94,6 +102,10 @@ export function toReceiptData(payload: TxReceiptPayload): TxReceiptData {
     tokenInfoContractAddress, calledContract, ethUsd, swap,
     transaction: { from, to, value, blockNumber },
     blockTimestamp: typeof timestamp === "string" ? timestamp : undefined,
+    gasUsed: asQuantityString(payload.receipt?.gasUsed),
+    gasPrice:
+      asQuantityString(payload.receipt?.effectiveGasPrice) ??
+      asQuantityString(payload.transaction.gasPrice),
     transfers: payload.erc20Transfers.transfers.map(transfer => {
       const { from, to, value, contractAddress, tokenSymbol, tokenDecimal } = transfer;
       return { from, to, value, contractAddress, tokenSymbol, tokenDecimal };
