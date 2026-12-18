@@ -11,12 +11,6 @@ import {
 import { getChainId, normalizeAddress } from "@/lib/chain";
 import { resolveDexDisplay } from "@/lib/dex-display";
 import { receiptHasSwapLogs, resolveDexPlatform } from "@/lib/dex";
-import {
-  etherscanFetch,
-  fetchErc20TransfersForTx,
-  fetchInternalNativeNet,
-  fetchNativeUsd,
-} from "@/lib/etherscan";
 import { evmRpc, fillRpcTokenInfo, getPublicRpcUrl, type TransactionMethod } from "@/lib/evm-rpc";
 import { receiptParties, selectReceiptTransfer } from "@/lib/receipt-transfer";
 import type {
@@ -32,22 +26,6 @@ const ERC20_TRANSFER =
   "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const ZK_STACK_NATIVE_TOKEN = "0x000000000000000000000000000000000000800a";
 const RPC_ENRICHMENT_TIMEOUT_MS = 3_000;
-
-function transferKey(item: Erc20Transfer) {
-  let valueNorm: string;
-  try {
-    valueNorm = BigInt(String(item.value ?? "0")).toString();
-  } catch {
-    valueNorm = String(item.value ?? "");
-  }
-  return [
-    (item.hash ?? "").toLowerCase(),
-    normalizeAddress(item.contractAddress),
-    normalizeAddress(item.from),
-    normalizeAddress(item.to),
-    valueNorm,
-  ].join("|");
-}
 
 function topicAddress(topic: string) {
   const t = String(topic).toLowerCase().replace(/^0x/, "");
@@ -99,19 +77,6 @@ function parseLogTransfers(
     });
   }
   return out;
-}
-
-function mergeTransfers(indexed: Erc20Transfer[], logs: Erc20Transfer[]) {
-  const indexedByTransfer = new Map(indexed.map(item => [transferKey(item), item]));
-  const loggedTransfers = new Set<string>();
-  const merged = logs.map(log => {
-    const key = transferKey(log);
-    loggedTransfers.add(key);
-    return { ...indexedByTransfer.get(key), ...log };
-  });
-
-  // Separate on-chain events can have identical token, parties and amount.
-  return [...merged, ...indexed.filter(item => !loggedTransfers.has(transferKey(item)))];
 }
 
 function mapTxStatus(statusHex?: string | null) {
@@ -375,24 +340,15 @@ async function resolveNsProfile(
 export async function buildTxReceipt(
   chain: string,
   hash: string,
-  apiKey?: string,
 ): Promise<TxReceiptPayload> {
   const chainId = getChainId(chain)!;
   const rpcUrl = getPublicRpcUrl(chain);
-  const etherscanKey = rpcUrl ? undefined : apiKey;
-  if (!rpcUrl && !etherscanKey) {
-    throw new Error("Missing ETHERSCAN_API_KEY in environment variables.");
+  if (!rpcUrl) {
+    throw new Error("Missing transaction data source for this network.");
   }
   const readTransactionData = (method: TransactionMethod, value: string) => {
     const isBlock = method === "eth_getBlockByNumber";
-    if (rpcUrl) return evmRpc(rpcUrl, method, isBlock ? [value, false] : [value]);
-    return etherscanFetch<JsonRecord>(
-      chainId,
-      etherscanKey!,
-      "proxy",
-      method,
-      isBlock ? { tag: value, boolean: "false" } : { txhash: value },
-    );
+    return evmRpc(rpcUrl, method, isBlock ? [value, false] : [value]);
   };
 
   const transaction = await readTransactionData("eth_getTransactionByHash", hash);
@@ -406,7 +362,7 @@ export async function buildTxReceipt(
     blockNumber ? readTransactionData("eth_getBlockByNumber", blockNumber) : null,
   ]);
 
-  if (rpcUrl && blockNumber && (!receipt || !block || receipt.blockNumber !== blockNumber)) {
+  if (blockNumber && (!receipt || !block || receipt.blockNumber !== blockNumber)) {
     throw new Error("Transaction receipt or block is temporarily unavailable.");
   }
   const input = String(transaction.input ?? "0x");
@@ -421,30 +377,22 @@ export async function buildTxReceipt(
     (transaction.to as string | null | undefined) ??
     null;
 
-  const erc20Addresses = uniqAddresses([
-    transaction.from as string | undefined,
-    transaction.to as string | undefined,
-    (receipt?.contractAddress as string | undefined) ?? undefined,
-  ]);
   const blockTs = (block?.timestamp as string | undefined) ?? undefined;
-  const logTransfers = parseLogTransfers(receipt, hash, {
+  const erc20Transfers = parseLogTransfers(receipt, hash, {
     blockNumber,
     timeStamp: blockTs,
     nativeToken: ["lens", "zksync"].includes(chain) ? ZK_STACK_NATIVE_TOKEN : undefined,
   });
-  const tokentxTransfers = etherscanKey && logTransfers.length > 0
-    ? await fetchErc20TransfersForTx(chainId, etherscanKey, hash, erc20Addresses).catch(() => [])
-    : [];
-  const erc20Transfers = mergeTransfers(tokentxTransfers, logTransfers);
   const tokenContracts = uniqAddresses(erc20Transfers.map((t) => t.contractAddress));
   const { tokenInfo: indexedTokenInfo, contractAddress: tokenInfoContractAddress } =
     await resolveTokenInfoFromTransfers(
       chain,
-      rpcUrl ? tokenContracts.slice(0, 3) : tokenContracts,
+      tokenContracts.slice(0, 3),
+      blockTs,
     );
   const selectedTransfer = selectReceiptTransfer(erc20Transfers, tokenInfoContractAddress);
   const selectedContract = selectedTransfer?.contractAddress;
-  const tokenInfo = rpcUrl && blockNumber && selectedContract
+  const tokenInfo = blockNumber && selectedContract
     ? await fillRpcTokenInfo(rpcUrl, selectedContract, blockNumber, indexedTokenInfo)
     : indexedTokenInfo;
   const externalType = detectTxType(transaction);
@@ -465,11 +413,7 @@ export async function buildTxReceipt(
       if (cg?.tokenName?.trim() || cg?.symbol?.trim()) {
         calledContract = cg;
       } else {
-        const verified = await fetchVerifiedContractName(
-          chainId,
-          txToNorm,
-          etherscanKey,
-        );
+        const verified = await fetchVerifiedContractName(chainId, txToNorm);
         if (verified) {
           calledContract = contractNameToTokenInfo(txToNorm, verified);
         }
@@ -488,9 +432,7 @@ export async function buildTxReceipt(
           erc20Transfers,
           tokenInfo,
           tokenInfoContractAddress,
-          etherscanKey
-            ? (address) => fetchInternalNativeNet(chainId, etherscanKey, hash, address)
-            : undefined,
+          undefined,
           rpcUrl,
           blockNumber,
         )
@@ -503,13 +445,12 @@ export async function buildTxReceipt(
     : null;
   const transfer = externalType === "contract_call" && !swap ? selectedTransfer : undefined;
   const { from: fromAddress, to: toAddress } = receiptParties(transaction, transfer);
-  const enrichmentSignal = rpcUrl ? AbortSignal.timeout(RPC_ENRICHMENT_TIMEOUT_MS) : undefined;
-  const [fromProfile, toProfile, cgNative] = await Promise.all([
+  const enrichmentSignal = AbortSignal.timeout(RPC_ENRICHMENT_TIMEOUT_MS);
+  const [fromProfile, toProfile, ethUsd] = await Promise.all([
     resolveNsProfile(fromAddress ?? "", enrichmentSignal),
     resolveNsProfile(toAddress ?? "", enrichmentSignal),
-    cgNativeUsd(chain),
+    cgNativeUsd(chain, blockTs),
   ]);
-  const ethUsd = cgNative ?? (etherscanKey ? await fetchNativeUsd(chainId, etherscanKey) : null);
 
   return {
     chain,

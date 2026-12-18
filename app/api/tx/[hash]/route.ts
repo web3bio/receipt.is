@@ -24,7 +24,6 @@ export async function GET(
   try {
     const { hash } = await params;
     const chain = normalizeChain(request.nextUrl.searchParams.get("chain"));
-    const apiKey = process.env.ETHERSCAN_API_KEY;
 
     if (!isValidTransactionId(chain, hash)) {
       return Response.json(
@@ -42,14 +41,14 @@ export async function GET(
       );
     }
 
-    if (!isNativeChain(chain) && !getPublicRpcUrl(chain) && !apiKey) {
+    if (!isNativeChain(chain) && !getPublicRpcUrl(chain)) {
       return Response.json(
         { error: NETWORK_UNAVAILABLE_ERROR },
         { status: 503 },
       );
     }
 
-    const payload = await getCachedTxReceipt(chain, hash, apiKey, request.headers.get("host"));
+    const payload = await getCachedTxReceipt(chain, hash, request.headers.get("host"));
     return Response.json({ ...payload, hash });
   } catch (error) {
     return Response.json(

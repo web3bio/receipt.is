@@ -17,6 +17,7 @@ import {
   formatIntegerGrouped,
   formatOverviewContractMethodPhrase,
   formatText,
+  formatUsdFromDecimal,
   formatUsdFromTokenRaw,
   getStatusClass,
   getStatusLabel,
@@ -477,11 +478,13 @@ export default function ReceiptCard({
         ? `${blockNumberReadable} (Confirmed)`
         : blockNumberReadable;
   const explorerUrl = details?.explorerUrl ?? getExplorerTxUrl(chain, hash);
-  const usdValue = nativeTransfer
-    ? formatUsdFromTokenRaw(String(tx.value), "18", data.ethUsd)
-    : tokenDecimals === undefined
-      ? ""
-      : formatUsdFromTokenRaw(pricingTransfer?.value, tokenDecimals, tokenInfo?.tokenPriceUSD);
+  const usdValue = primaryMove
+    ? formatUsdFromDecimal(primaryMove.amount, data.ethUsd)
+    : nativeTransfer
+      ? formatUsdFromTokenRaw(String(tx.value), "18", data.ethUsd)
+      : tokenDecimals === undefined
+        ? ""
+        : formatUsdFromTokenRaw(pricingTransfer?.value, tokenDecimals, tokenInfo?.tokenPriceUSD);
   const tokenLogoUrl = nativeTransfer
     ? getNativeLogoUrl(chain)
     : (tokenInfo?.image ?? null);

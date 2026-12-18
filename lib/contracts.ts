@@ -1,5 +1,4 @@
 import { normalizeAddress } from "@/lib/chain";
-import { fetchVerifiedContractName as etherscanContractName } from "@/lib/etherscan";
 import type { TokenInfo } from "@/lib/types";
 
 const SOURCIFY = "https://sourcify.dev/server";
@@ -7,7 +6,6 @@ const SOURCIFY = "https://sourcify.dev/server";
 export async function fetchVerifiedContractName(
   chainId: string,
   address: string,
-  etherscanApiKey?: string | null,
 ): Promise<string | null> {
   const normalized = normalizeAddress(address);
   if (!normalized.startsWith("0x") || normalized.length !== 42) return null;
@@ -29,9 +27,7 @@ export async function fetchVerifiedContractName(
     }
   } catch {}
 
-  const apiKey = etherscanApiKey?.trim();
-  if (!apiKey) return null;
-  return etherscanContractName(cid, apiKey, normalized);
+  return null;
 }
 
 export function contractNameToTokenInfo(

@@ -604,11 +604,29 @@ a {
 
 .receipt-hero-parties {
   margin-top: 20px;
-  padding-top: 6px;
+  padding-top: 16px;
   border-top: 1px dashed var(--dashed);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0 12px;
 
-  .receipt-party:last-child {
-    padding-bottom: 0;
+  .receipt-party {
+    padding: 0;
+  }
+
+  @media (max-width: 520px) {
+    padding-top: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+
+    .receipt-party {
+      padding: 12px 0;
+
+      &:last-child {
+        padding-bottom: 0;
+      }
+    }
   }
 }
 
@@ -689,14 +707,27 @@ a {
 /* From -> To flow divider */
 .receipt-flow-divider {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+
+  @media (max-width: 520px) {
+    flex-direction: row;
+    gap: 8px;
+  }
 }
 
 .receipt-flow-line {
   flex: 1;
-  height: 0;
-  border-top: 1px dashed var(--dashed);
+  width: 0;
+  border-left: 1px dashed var(--dashed);
+
+  @media (max-width: 520px) {
+    width: auto;
+    height: 0;
+    border-left: 0;
+    border-top: 1px dashed var(--dashed);
+  }
 }
 
 .receipt-flow-arrow {
@@ -713,6 +744,11 @@ a {
     width: 12px;
     height: 12px;
     display: block;
+    transform: rotate(-90deg);
+
+    @media (max-width: 520px) {
+      transform: none;
+    }
   }
 }
 
@@ -1308,7 +1344,7 @@ a {
 
 /* Quiet footer */
 .receipt-page-footer {
-  margin-top: 48px;
+  margin-top: 24px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1432,9 +1468,13 @@ a {
   }
 
   .receipt-hero-parties,
-  .receipt-flow-line,
   .receipt-detail-row + .receipt-detail-row {
     border-top: 1px dashed #e6e6e6;
+  }
+
+  .receipt-flow-line {
+    border-left-color: #e6e6e6;
+    border-top-color: #e6e6e6;
   }
 
   .receipt-section {

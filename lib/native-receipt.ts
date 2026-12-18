@@ -1,3 +1,4 @@
+import { fetchAlchemySymbolUsd } from "@/lib/alchemy-prices";
 import type { NativeResult } from "@/lib/native-receipt-source";
 import { getChainId, type NativeChain } from "@/lib/chain";
 import type { TxReceiptPayload } from "@/lib/types";
@@ -21,6 +22,10 @@ const READERS = {
 
 export async function buildNativeReceipt(chain: NativeChain, hash: string): Promise<TxReceiptPayload> {
   const result = await READERS[chain](hash);
+  const primaryMove = result.movements?.length === 1 ? result.movements[0] : undefined;
+  const ethUsd = primaryMove
+    ? await fetchAlchemySymbolUsd(primaryMove.symbol, result.timestamp)
+    : null;
   return {
     chain,
     chainId: getChainId(chain) ?? chain,
@@ -46,7 +51,7 @@ export async function buildNativeReceipt(chain: NativeChain, hash: string): Prom
     tokenInfo: null,
     tokenInfoContractAddress: null,
     calledContract: null,
-    ethUsd: null,
+    ethUsd,
     swap: null,
     from: {},
     to: {},

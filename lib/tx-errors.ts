@@ -2,7 +2,7 @@ export const NETWORK_UNAVAILABLE_ERROR =
   "This network is temporarily unavailable.";
 
 const RATE_LIMIT_RE = /rate\s*limit|too many requests|http 429/i;
-const CREDENTIAL_RE = /etherscan_api_key|api\s*key|apikey|missing transaction data source/i;
+const CREDENTIAL_RE = /api\s*key|apikey|missing transaction data source/i;
 
 export function receiptErrorStatus(error: unknown): number {
   if (!(error instanceof Error)) return 502;

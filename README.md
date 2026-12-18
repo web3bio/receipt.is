@@ -37,7 +37,8 @@ network names, chain IDs, native symbols, explorer links, colors, icons, and pub
 
 ## Public RPC receipts
 
-The public RPC routes work without `ETHERSCAN_API_KEY`. Lens uses
+The public RPC routes work without an API key (set `ALCHEMY_API_KEY` to route
+20 Alchemy-supported EVM chains and historical token prices through Alchemy). Lens uses
 `https://rpc.lens.xyz` by default and accepts a server-side `LENS_RPC_URL`
 override. Public EVM endpoints come from `NETWORK_DATA` in the kit.
 
@@ -97,7 +98,7 @@ Add these [repository secrets](https://github.com/web3bio/receipt.is/settings/se
 |--------|-------------|
 | `CLOUDFLARE_API_TOKEN` | API token with **Workers Scripts Edit** (and **Account** read) |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
-| `ETHERSCAN_API_KEY` | Etherscan API key (synced to the Worker on each deploy) |
+| `ALCHEMY_API_KEY` | Optional Alchemy API key for EVM RPC & historical Prices API |
 
 Create a token: [Cloudflare API tokens](https://dash.cloudflare.com/profile/api-tokens) → **Edit Cloudflare Workers** template.
 

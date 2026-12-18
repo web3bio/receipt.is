@@ -6,7 +6,7 @@ const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const RPC_TIMEOUT_MS = 8_000;
 const METADATA_TIMEOUT_MS = 3_000;
 
-const ALCHEMY_SUBDOMAIN: Record<string, string> = {
+export const ALCHEMY_SUBDOMAIN: Record<string, string> = {
   ethereum: "eth-mainnet",
   base: "base-mainnet",
   bsc: "bnb-mainnet",
@@ -24,39 +24,23 @@ const ALCHEMY_SUBDOMAIN: Record<string, string> = {
   linea: "linea-mainnet",
   zksync: "zksync-mainnet",
   zora: "zora-mainnet",
+  "arbitrum-nova": "arbnova-mainnet",
   xlayer: "xlayer-mainnet",
   apechain: "apechain-mainnet",
   flow: "flow-mainnet",
-};
-
-// Chains enabled on Alchemy's keyless /public endpoint.
-const ALCHEMY_PUBLIC_CHAINS = new Set([
-  "ethereum",
-  "base",
-  "bsc",
-  "arbitrum",
-  "world",
-]);
-
-const PUBLIC_RPC_OVERRIDES: Record<string, string> = {
-  optimism: "https://mainnet.optimism.io",
-  polygon: "https://polygon.gateway.tenderly.co",
+  fantom: "fantom-mainnet",
 };
 
 export function getPublicRpcUrl(chain: string) {
   if (isNativeChain(chain)) return undefined;
-  if (chain === "lens" && process.env.LENS_RPC_URL?.trim()) {
-    return process.env.LENS_RPC_URL.trim();
-  }
   const subdomain = ALCHEMY_SUBDOMAIN[chain];
-  const alchemyKey = process.env.ALCHEMY_API_KEY?.trim();
-  if (subdomain && alchemyKey) {
-    return `https://${subdomain}.g.alchemy.com/v2/${alchemyKey}`;
+  if (subdomain) {
+    const alchemyKey = process.env.ALCHEMY_API_KEY?.trim();
+    return alchemyKey
+      ? `https://${subdomain}.g.alchemy.com/v2/${alchemyKey}`
+      : `https://${subdomain}.g.alchemy.com/public`;
   }
-  if (subdomain && ALCHEMY_PUBLIC_CHAINS.has(chain)) {
-    return `https://${subdomain}.g.alchemy.com/public`;
-  }
-  return PUBLIC_RPC_OVERRIDES[chain] ?? getReceiptNetwork(chain)?.rpcUrl;
+  return getReceiptNetwork(chain)?.rpcUrl;
 }
 
 async function readJson(response: Response): Promise<unknown> {

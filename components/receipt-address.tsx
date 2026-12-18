@@ -92,7 +92,7 @@ function FormattedAddress({ value }: { value: string }) {
   return (
     <>
       <span className="receipt-address-edge">{prefix}</span>
-      <span className="receipt-address-mid">{middle}</span>
+      <span className="receipt-address-mid">…</span>
       <span className="receipt-address-edge">{suffix}</span>
     </>
   );
@@ -137,7 +137,7 @@ export default function AddressSection({
               </div>
               {fullAddress ? (
                 <div className="receipt-party-address-row">
-                  <p className="receipt-party-address">
+                  <p className="receipt-party-address" title={fullAddress}>
                     <FormattedAddress value={fullAddress} />
                   </p>
                   <CopyIconButton value={fullAddress} />
@@ -146,7 +146,7 @@ export default function AddressSection({
             </>
           ) : (
             <div className="receipt-party-address-row">
-              <p className="receipt-party-address receipt-party-address--solo">
+              <p className="receipt-party-address receipt-party-address--solo" title={fullAddress}>
                 <FormattedAddress value={fullAddress} />
               </p>
               {fullAddress ? <CopyIconButton value={fullAddress} /> : null}

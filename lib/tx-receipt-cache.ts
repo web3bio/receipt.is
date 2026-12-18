@@ -11,13 +11,12 @@ const RECEIPT_TTL_SECONDS = 365 * 24 * 60 * 60;
 export async function getCachedTxReceipt(
   chain: string,
   hash: string,
-  apiKey: string | undefined,
   host: string | null,
 ): Promise<TxReceiptPayload> {
   const normalizedHash = normalizeTransactionId(chain, hash);
   const build = () => isNativeChain(chain)
     ? buildNativeReceipt(chain, normalizedHash)
-    : buildTxReceipt(chain, normalizedHash, apiKey);
+    : buildTxReceipt(chain, normalizedHash);
   if (!host || typeof caches === "undefined") {
     return build();
   }

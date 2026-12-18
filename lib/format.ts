@@ -260,6 +260,18 @@ export function formatUsdFromTokenRaw(
   });
 }
 
+export function formatUsdFromDecimal(
+  amountStr?: string | null,
+  priceUsdRaw?: string | number | null,
+) {
+  const clean = (amountStr ?? "").trim().replace(/,/g, "");
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(clean);
+  if (!match) return "-";
+  const [, whole, frac = ""] = match;
+  const raw = `${whole}${frac}`;
+  return formatUsdFromTokenRaw(raw, frac.length, priceUsdRaw);
+}
+
 type UnknownRecord = Record<string, unknown>;
 
 function asRecord(value: unknown): UnknownRecord | null {

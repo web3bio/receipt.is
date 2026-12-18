@@ -11,6 +11,7 @@ import {
   formatOverviewContractMethodPhrase,
   formatText,
   formatTokenAmount,
+  formatUsdFromDecimal,
   formatUsdFromTokenRaw,
   getStatusLabel,
   type ParsedProfile,
@@ -164,11 +165,13 @@ export function buildReceiptMetadata(
       : "-");
   const readableAmount = formatReadableAmount(rawAmount);
 
-  const rawUsd = nativeTransfer
-    ? formatUsdFromTokenRaw(String(tx.value), "18", data.ethUsd)
-    : tokenDecimals === undefined
-      ? ""
-      : formatUsdFromTokenRaw(pricingTransfer?.value, tokenDecimals, tokenInfo?.tokenPriceUSD);
+  const rawUsd = primaryMove
+    ? formatUsdFromDecimal(primaryMove.amount, data.ethUsd)
+    : nativeTransfer
+      ? formatUsdFromTokenRaw(String(tx.value), "18", data.ethUsd)
+      : tokenDecimals === undefined
+        ? ""
+        : formatUsdFromTokenRaw(pricingTransfer?.value, tokenDecimals, tokenInfo?.tokenPriceUSD);
   const usdValue = rawUsd && rawUsd !== "-" ? normalizeUsd(rawUsd) : "";
 
   const isSwap = data.type === "contract_call" && Boolean(data.swap);

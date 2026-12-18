@@ -1,4 +1,10 @@
 import {
+  fetchAlchemySymbolUsd,
+  fetchAlchemyTokenMetadata,
+  fetchAlchemyTokenUsd,
+  hasAlchemyApiKey,
+} from "@/lib/alchemy-prices";
+import {
   getCoingeckoPlatform,
   getNativeLogoUrl,
   getNativeSymbol,
@@ -63,7 +69,10 @@ function tokenUsdValid(value: unknown) {
 export async function fetchTokenUsd(
   chain: string,
   contractLower: string,
+  blockTimestamp?: string | null,
 ): Promise<string | null> {
+  const alchemyUsd = await fetchAlchemyTokenUsd(chain, contractLower, blockTimestamp);
+  if (alchemyUsd) return alchemyUsd;
   const platform = getCoingeckoPlatform(chain);
   if (!platform) return null;
   const addr = contractLower.toLowerCase();
@@ -127,7 +136,12 @@ export async function fetchTokenInfo(
   }
 }
 
-export async function fetchNativeUsd(chain: string): Promise<string | null> {
+export async function fetchNativeUsd(
+  chain: string,
+  blockTimestamp?: string | null,
+): Promise<string | null> {
+  const alchemyUsd = await fetchAlchemySymbolUsd(getNativeSymbol(chain), blockTimestamp);
+  if (alchemyUsd) return alchemyUsd;
   const cgId = NATIVE_COINGECKO_ID[normalizeChain(chain) as SupportedChain];
   if (!cgId) return null;
   try {
@@ -147,16 +161,36 @@ export async function fetchNativeUsd(chain: string): Promise<string | null> {
 export async function resolveTokenInfoFromTransfers(
   chain: string,
   contractAddresses: string[],
+  blockTimestamp?: string | null,
 ): Promise<{ tokenInfo: TokenInfo | null; contractAddress: string | null }> {
   if (contractAddresses.length === 0) {
     return { tokenInfo: null, contractAddress: null };
   }
+  const useAlchemy = hasAlchemyApiKey();
   let fallback: { tokenInfo: TokenInfo; contractAddress: string } | null = null;
   for (const contract of contractAddresses) {
+    if (useAlchemy) {
+      const [meta, alchemyUsd] = await Promise.all([
+        fetchAlchemyTokenMetadata(chain, contract),
+        fetchAlchemyTokenUsd(chain, contract, blockTimestamp),
+      ]);
+      if (meta || alchemyUsd) {
+        const info: TokenInfo = {
+          ...(meta ?? { contractAddress: contract.toLowerCase(), tokenType: "ERC-20" }),
+          ...(alchemyUsd ? { tokenPriceUSD: alchemyUsd } : {}),
+        };
+        if (tokenUsdValid(info.tokenPriceUSD)) {
+          return { tokenInfo: info, contractAddress: contract };
+        }
+        if (!fallback) fallback = { tokenInfo: info, contractAddress: contract };
+        continue;
+      }
+    }
+
     let info = await fetchTokenInfo(chain, contract);
     if (!info) continue;
     if (!tokenUsdValid(info.tokenPriceUSD)) {
-      const usd = await fetchTokenUsd(chain, contract);
+      const usd = await fetchTokenUsd(chain, contract, blockTimestamp);
       if (usd) info = { ...info, tokenPriceUSD: usd };
     }
     if (tokenUsdValid(info.tokenPriceUSD)) {

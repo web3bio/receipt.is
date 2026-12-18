@@ -36,9 +36,8 @@ export const revalidate = 0;
 
 const loadReceiptForRequest = cache(
   async (chainKey: string, normalizedHash: string): Promise<TxReceiptData> => {
-    const apiKey = process.env.ETHERSCAN_API_KEY;
     const host = (await headers()).get("host");
-    return toReceiptData(await getCachedTxReceipt(chainKey, normalizedHash, apiKey, host));
+    return toReceiptData(await getCachedTxReceipt(chainKey, normalizedHash, host));
   },
 );
 
@@ -65,9 +64,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const normalizedHash = normalizeTransactionId(chainKey, hash);
   const canonicalPath = `/${encodeURIComponent(chainKey)}/${encodeURIComponent(normalizedHash)}`;
-  const apiKey = process.env.ETHERSCAN_API_KEY;
 
-  if (!isNativeChain(chainKey) && !getPublicRpcUrl(chainKey) && !apiKey) {
+  if (!isNativeChain(chainKey) && !getPublicRpcUrl(chainKey)) {
     return buildFallbackReceiptMetadata(chainKey, hash, canonicalPath);
   }
 
@@ -117,8 +115,7 @@ async function TxContent({ chain, hash }: { chain: string; hash: string }) {
     return <ErrorState message="Invalid transaction ID for this network." />;
   }
 
-  const apiKey = process.env.ETHERSCAN_API_KEY;
-  if (!isNativeChain(chainKey) && !getPublicRpcUrl(chainKey) && !apiKey) {
+  if (!isNativeChain(chainKey) && !getPublicRpcUrl(chainKey)) {
     return <ErrorState message={NETWORK_UNAVAILABLE_ERROR} />;
   }
 
