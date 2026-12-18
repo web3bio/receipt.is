@@ -1,7 +1,13 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import {
   getChainDisplayName,
   getExplorerTxUrl,
@@ -27,9 +33,15 @@ import {
   type ParsedProfile,
 } from "@/lib/format";
 import { receiptParties, selectReceiptTransfer } from "@/lib/receipt-transfer";
-import type { ReceiptMovement, SwapToken, TokenInfo, TxReceiptData } from "@/lib/types";
+import type {
+  ReceiptMovement,
+  SwapToken,
+  TokenInfo,
+  TxReceiptData,
+} from "@/lib/types";
 import OverviewSection from "@/components/receipt-overview";
 import AddressSection from "@/components/receipt-address";
+import ReceiptFooter from "@/components/receipt-footer";
 import ReceiptSurface from "@/components/receipt-surface";
 import ReceiptTokenAmount from "@/components/receipt-token-amount";
 
@@ -43,32 +55,52 @@ type ProfileView = {
 
 function formatAddressDisplay(value: string | undefined, compact: boolean) {
   if (!value) return "-";
-  return compact || /^0x[a-fA-F0-9]+$/.test(value) ? formatText(value, 12) : value;
+  return compact || /^0x[a-fA-F0-9]+$/.test(value)
+    ? formatText(value, 12)
+    : value;
 }
 
-function isSameAsAddress(candidate: string | undefined, address: string | undefined) {
+function isSameAsAddress(
+  candidate: string | undefined,
+  address: string | undefined,
+) {
   if (!candidate) return true;
   const trimmed = candidate.trim();
   if (!trimmed) return true;
   if (/^0x[a-fA-F0-9]{16,}$/.test(trimmed)) return true;
-  if (address && trimmed.toLowerCase() === address.trim().toLowerCase()) return true;
+  if (address && trimmed.toLowerCase() === address.trim().toLowerCase())
+    return true;
   return false;
 }
 
-function buildProfileView(profile: ParsedProfile | undefined, fallbackAddress?: string, native = false): ProfileView {
+function buildProfileView(
+  profile: ParsedProfile | undefined,
+  fallbackAddress?: string,
+  native = false,
+): ProfileView {
   const addressValue = fallbackAddress ?? profile?.address ?? undefined;
-  const identityText = formatAddressDisplay(profile?.identity ?? fallbackAddress, native);
+  const identityText = formatAddressDisplay(
+    profile?.identity ?? fallbackAddress,
+    native,
+  );
   const avatarIdentity = fallbackAddress || profile?.identity;
-  const fallbackAvatar = !native && avatarIdentity
-    ? `https://api.web3.bio/avatar/${encodeURIComponent(avatarIdentity)}`
-    : null;
+  const fallbackAvatar =
+    !native && avatarIdentity
+      ? `https://api.web3.bio/avatar/${encodeURIComponent(avatarIdentity)}`
+      : null;
   const rawDisplayName = profile?.displayName?.trim();
   const rawIdentity = profile?.identity?.trim();
-  const cleanDisplayName = !isSameAsAddress(rawDisplayName, addressValue) ? rawDisplayName : undefined;
-  const cleanHandle = !isSameAsAddress(rawIdentity, addressValue) ? rawIdentity : undefined;
+  const cleanDisplayName = !isSameAsAddress(rawDisplayName, addressValue)
+    ? rawDisplayName
+    : undefined;
+  const cleanHandle = !isSameAsAddress(rawIdentity, addressValue)
+    ? rawIdentity
+    : undefined;
   const partyName = cleanDisplayName ?? cleanHandle;
   const partyHandle =
-    cleanDisplayName && cleanHandle && cleanDisplayName.toLowerCase() !== cleanHandle.toLowerCase()
+    cleanDisplayName &&
+    cleanHandle &&
+    cleanDisplayName.toLowerCase() !== cleanHandle.toLowerCase()
       ? cleanHandle
       : undefined;
 
@@ -108,7 +140,12 @@ function ShareButton() {
       onClick={onShare}
     >
       {copied ? (
-        <svg className="capsule-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <svg
+          className="capsule-icon"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+        >
           <path
             d="M3.5 8.5 6.5 11.5 12.5 4.5"
             stroke="currentColor"
@@ -118,7 +155,12 @@ function ShareButton() {
           />
         </svg>
       ) : (
-        <svg className="capsule-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <svg
+          className="capsule-icon"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+        >
           <path
             d="M8 2.5v7.5M5.25 5.25 8 2.5l2.75 2.75"
             stroke="currentColor"
@@ -213,7 +255,12 @@ function DetailAmount({ value }: { value: string }) {
   const match = /^([+-]?\d+(?:\.\d+)?)(.*)$/.exec(value);
   if (!match) return <>{value}</>;
   const [, amount, unit] = match;
-  return <><ReceiptTokenAmount amount={amount} />{unit}</>;
+  return (
+    <>
+      <ReceiptTokenAmount amount={amount} />
+      {unit}
+    </>
+  );
 }
 
 function contractLabelForTo(
@@ -237,7 +284,11 @@ function contractLabelForTo(
   return tryMeta(data.calledContract) ?? tryMeta(data.tokenInfo) ?? fallback;
 }
 
-function avatarForTo(toAddress: string, data: TxReceiptData, fallback: string | null | undefined) {
+function avatarForTo(
+  toAddress: string,
+  data: TxReceiptData,
+  fallback: string | null | undefined,
+) {
   const t = normalizeAddress(toAddress);
   const fromMeta = (meta?: TokenInfo | null) => {
     if (!meta?.image?.trim()) return null;
@@ -306,7 +357,8 @@ function TimeDropdown({
     unix: formatBlockTimestamp(blockTs, "unix"),
   };
 
-  const activeMode = TIME_MODES.find((item) => item.value === mode) ?? TIME_MODES[0];
+  const activeMode =
+    TIME_MODES.find((item) => item.value === mode) ?? TIME_MODES[0];
   const currentText = values[mode].trim() || "-";
 
   const onCopyTime = async () => {
@@ -330,10 +382,14 @@ function TimeDropdown({
         type="button"
         className="receipt-time-copy"
         onClick={onCopyTime}
-        aria-label={copied ? "Copied timestamp" : `Copy ${activeMode.label} timestamp`}
+        aria-label={
+          copied ? "Copied timestamp" : `Copy ${activeMode.label} timestamp`
+        }
         title={copied ? "Copied" : "Click to copy"}
       >
-        <span className="receipt-detail-time-main">{copied ? "Copied" : currentText}</span>
+        <span className="receipt-detail-time-main">
+          {copied ? "Copied" : currentText}
+        </span>
       </button>
       <button
         type="button"
@@ -360,7 +416,11 @@ function TimeDropdown({
         </svg>
       </button>
       {open ? (
-        <div className="receipt-time-popover" role="menu" aria-label="Time display mode">
+        <div
+          className="receipt-time-popover"
+          role="menu"
+          aria-label="Time display mode"
+        >
           {TIME_MODES.map((item) => {
             const active = item.value === mode;
             return (
@@ -406,41 +466,81 @@ export default function ReceiptCard({
   relativeTime: string;
 }) {
   const [timeMode, setTimeMode] = useState<BlockTimestampMode>("local");
-  const hydrated = useSyncExternalStore(subscribeToHydration, getClientSnapshot, getServerSnapshot);
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    getClientSnapshot,
+    getServerSnapshot,
+  );
   const tx = data.transaction;
   const txStatus = data.txStatus;
   const pricingTransfer = selectReceiptTransfer(
     data.transfers,
     data.tokenInfoContractAddress,
   );
-  const transfer = data.type === "contract_call" && !data.swap ? pricingTransfer : undefined;
+  const transfer =
+    data.type === "contract_call" && !data.swap ? pricingTransfer : undefined;
   const details = data.nativeDetails;
-  const primaryMove = details?.movements.length === 1 ? details.movements[0] : undefined;
-  const movements = details?.movements ?? (txStatus === "success"
-    ? data.transfers.flatMap((item): ReceiptMovement[] => {
-        const { from, to, value, contractAddress } = item;
-        if (!from || !to || !value || !contractAddress) return [];
-        const contract = normalizeAddress(contractAddress);
-        const matchesToken = contract === normalizeAddress(
-          data.tokenInfo?.contractAddress ?? data.tokenInfoContractAddress ?? undefined,
-        );
-        const swapToken = [data.swap?.fromToken, data.swap?.toToken].find(
-          token => token?.contractAddress === contract,
-        );
-        const decimals = item.tokenDecimal ?? swapToken?.decimals ?? (matchesToken ? data.tokenInfo?.divisor : undefined);
-        if (!decimals || !/^\d{1,2}$/.test(decimals) || Number(decimals) > 80) {
-          return [{ from, to, amount: value, symbol: `base units (${contractAddress})` }];
-        }
-        const symbol = item.tokenSymbol || swapToken?.symbol || (matchesToken ? data.tokenInfo?.symbol : undefined);
-        return [{ from, to, amount: formatAmount(value, decimals), symbol: symbol || contractAddress }];
-      })
-    : []);
+  const primaryMove =
+    details?.movements.length === 1 ? details.movements[0] : undefined;
+  const movements =
+    details?.movements ??
+    (txStatus === "success"
+      ? data.transfers.flatMap((item): ReceiptMovement[] => {
+          const { from, to, value, contractAddress } = item;
+          if (!from || !to || !value || !contractAddress) return [];
+          const contract = normalizeAddress(contractAddress);
+          const matchesToken =
+            contract ===
+            normalizeAddress(
+              data.tokenInfo?.contractAddress ??
+                data.tokenInfoContractAddress ??
+                undefined,
+            );
+          const swapToken = [data.swap?.fromToken, data.swap?.toToken].find(
+            (token) => token?.contractAddress === contract,
+          );
+          const decimals =
+            item.tokenDecimal ??
+            swapToken?.decimals ??
+            (matchesToken ? data.tokenInfo?.divisor : undefined);
+          if (
+            !decimals ||
+            !/^\d{1,2}$/.test(decimals) ||
+            Number(decimals) > 80
+          ) {
+            return [
+              {
+                from,
+                to,
+                amount: value,
+                symbol: `base units (${contractAddress})`,
+              },
+            ];
+          }
+          const symbol =
+            item.tokenSymbol ||
+            swapToken?.symbol ||
+            (matchesToken ? data.tokenInfo?.symbol : undefined);
+          return [
+            {
+              from,
+              to,
+              amount: formatAmount(value, decimals),
+              symbol: symbol || contractAddress,
+            },
+          ];
+        })
+      : []);
   const transferCount = movements.length;
   const hasMultipleTransfers = transferCount > 1;
   const entries = details?.entries ?? [];
-  const inputs = entries.filter(({ label }) => label === "Input" || label === "Coinbase input").length;
+  const inputs = entries.filter(
+    ({ label }) => label === "Input" || label === "Coinbase input",
+  ).length;
   const outputs = entries.filter(({ label }) => label === "Output").length;
-  const balanceChanges = entries.filter(({ label }) => label === "Balance change").length;
+  const balanceChanges = entries.filter(
+    ({ label }) => label === "Balance change",
+  ).length;
   const transactionSummary = hasMultipleTransfers
     ? `${transferCount} transfers`
     : inputs || outputs
@@ -449,25 +549,49 @@ export default function ReceiptCard({
         ? `${balanceChanges} balance ${balanceChanges === 1 ? "change" : "changes"}`
         : undefined;
   const { from: fromAddress, to: toAddress } = details
-    ? { from: primaryMove?.from ?? details.from, to: primaryMove?.to ?? details.to }
+    ? {
+        from: primaryMove?.from ?? details.from,
+        to: primaryMove?.to ?? details.to,
+      }
     : receiptParties(tx, transfer);
   const nativeTransfer = data.type === "native_transfer";
   const contract = normalizeAddress(pricingTransfer?.contractAddress);
-  const tokenInfo = contract && contract === normalizeAddress(
-    data.tokenInfo?.contractAddress ?? data.tokenInfoContractAddress ?? undefined,
-  ) ? data.tokenInfo : null;
-  const tokenSymbol = primaryMove?.symbol ?? (nativeTransfer
-    ? getNativeSymbol(chain)
-    : (tokenInfo?.symbol ?? pricingTransfer?.tokenSymbol ?? "TOKEN"));
-  const tokenDecimals = [pricingTransfer?.tokenDecimal, tokenInfo?.divisor].find(
-    (value) => value !== undefined && /^\d{1,2}$/.test(value) && Number(value) <= 80,
+  const tokenInfo =
+    contract &&
+    contract ===
+      normalizeAddress(
+        data.tokenInfo?.contractAddress ??
+          data.tokenInfoContractAddress ??
+          undefined,
+      )
+      ? data.tokenInfo
+      : null;
+  const tokenSymbol =
+    primaryMove?.symbol ??
+    (nativeTransfer
+      ? getNativeSymbol(chain)
+      : (tokenInfo?.symbol ?? pricingTransfer?.tokenSymbol ?? "TOKEN"));
+  const tokenDecimals = [
+    pricingTransfer?.tokenDecimal,
+    tokenInfo?.divisor,
+  ].find(
+    (value) =>
+      value !== undefined && /^\d{1,2}$/.test(value) && Number(value) <= 80,
   );
-  const amount = primaryMove?.amount ?? (nativeTransfer
-    ? formatAmount(String(tx.value), "18")
-    : tokenDecimals !== undefined ? formatAmount(pricingTransfer?.value, tokenDecimals) : "-");
+  const amount =
+    primaryMove?.amount ??
+    (nativeTransfer
+      ? formatAmount(String(tx.value), "18")
+      : tokenDecimals !== undefined
+        ? formatAmount(pricingTransfer?.value, tokenDecimals)
+        : "-");
   const blockTs = data.blockTimestamp;
   const localTimeText = hydrated ? formatBlockTimestamp(blockTs, "local") : "";
-  const fromProfile = buildProfileView(data.from, fromAddress, Boolean(details));
+  const fromProfile = buildProfileView(
+    data.from,
+    fromAddress,
+    Boolean(details),
+  );
   const toProfile = buildProfileView(data.to, toAddress, Boolean(details));
   const blockNumRaw = tx.blockNumber as string | undefined;
   const blockNumberReadable = formatBlockNumberReadable(blockNumRaw);
@@ -484,7 +608,11 @@ export default function ReceiptCard({
       ? formatUsdFromTokenRaw(String(tx.value), "18", data.ethUsd)
       : tokenDecimals === undefined
         ? ""
-        : formatUsdFromTokenRaw(pricingTransfer?.value, tokenDecimals, tokenInfo?.tokenPriceUSD);
+        : formatUsdFromTokenRaw(
+            pricingTransfer?.value,
+            tokenDecimals,
+            tokenInfo?.tokenPriceUSD,
+          );
   const tokenLogoUrl = nativeTransfer
     ? getSmoldappTokenLogoUrl(chain)
     : getSmoldappTokenLogoUrl(chain, pricingTransfer?.contractAddress);
@@ -495,14 +623,19 @@ export default function ReceiptCard({
   const isSwap = data.type === "contract_call" && Boolean(data.swap);
   const isTransferLayout = !isSwap && (nativeTransfer || Boolean(transfer));
   const isContractCall =
-    !details && !hasMultipleTransfers && data.type === "contract_call" &&
+    !details &&
+    !hasMultipleTransfers &&
+    data.type === "contract_call" &&
     Boolean((toAddress ?? "").trim()) &&
     !isSwap &&
     !isTransferLayout;
 
-  const overviewVariant = isSwap ? "swap"
-    : isContractCall ? "contract_call"
-      : hasMultipleTransfers || (details && !primaryMove) ? "transaction"
+  const overviewVariant = isSwap
+    ? "swap"
+    : isContractCall
+      ? "contract_call"
+      : hasMultipleTransfers || (details && !primaryMove)
+        ? "transaction"
         : "token_transfer";
 
   const chainDisplayName = getChainDisplayName(chain);
@@ -513,7 +646,10 @@ export default function ReceiptCard({
     const view = (t: SwapToken) => ({
       amount: formatAmount(t.rawAmount, t.decimals),
       symbol: t.symbol,
-      imageUrl: getSmoldappTokenLogoUrl(chain, t.isNative ? null : t.contractAddress),
+      imageUrl: getSmoldappTokenLogoUrl(
+        chain,
+        t.isNative ? null : t.contractAddress,
+      ),
       fallbackImageUrl: t.image ?? null,
     });
     return {
@@ -524,7 +660,8 @@ export default function ReceiptCard({
     };
   }, [chain, data.swap]);
 
-  const showParties = !hasMultipleTransfers && (fromAddress || toAddress || !details);
+  const showParties =
+    !hasMultipleTransfers && (fromAddress || toAddress || !details);
   const showActivity = hasMultipleTransfers || entries.length > 0;
 
   const evmFee = useMemo(() => {
@@ -555,13 +692,27 @@ export default function ReceiptCard({
         statusClass={getStatusClass(txStatus)}
         methodPhrase={
           isContractCall
-            ? formatOverviewContractMethodPhrase(data.functionName, data.functionSelector)
-            : transactionSummary ?? (details ? formatOverviewContractMethodPhrase(data.functionName) : undefined)
+            ? formatOverviewContractMethodPhrase(
+                data.functionName,
+                data.functionSelector,
+              )
+            : (transactionSummary ??
+              (details
+                ? formatOverviewContractMethodPhrase(data.functionName)
+                : undefined))
         }
-        transactionNote={details && !primaryMove && !transactionSummary && !fromAddress && !toAddress
-          ? "No transfer details available"
-          : undefined}
-        usdValue={usdValue === "-" || (hasMultipleTransfers && !isSwap) ? "" : usdValue}
+        transactionNote={
+          details &&
+          !primaryMove &&
+          !transactionSummary &&
+          !fromAddress &&
+          !toAddress
+            ? "No transfer details available"
+            : undefined
+        }
+        usdValue={
+          usdValue === "-" || (hasMultipleTransfers && !isSwap) ? "" : usdValue
+        }
         amount={amount}
         tokenSymbol={tokenSymbol}
         tokenLogoUrl={tokenLogoUrl}
@@ -571,7 +722,9 @@ export default function ReceiptCard({
         chainName={chainDisplayName}
         dexName={isSwap ? (swapView?.dexName ?? null) : null}
         dexIcon={isSwap ? (swapView?.dexIcon ?? null) : null}
-        swap={isSwap && swapView ? { from: swapView.from, to: swapView.to } : null}
+        swap={
+          isSwap && swapView ? { from: swapView.from, to: swapView.to } : null
+        }
       >
         {showParties ? (
           <>
@@ -601,7 +754,11 @@ export default function ReceiptCard({
               title={isContractCall ? "Contract" : "To"}
               name={
                 isContractCall && toAddress
-                  ? contractLabelForTo(toAddress, data, toProfile.partyName ?? "") || undefined
+                  ? contractLabelForTo(
+                      toAddress,
+                      data,
+                      toProfile.partyName ?? "",
+                    ) || undefined
                   : toProfile.partyName
               }
               handle={isContractCall ? undefined : toProfile.partyHandle}
@@ -617,28 +774,33 @@ export default function ReceiptCard({
       </OverviewSection>
 
       {showActivity ? (
-        <section className="receipt-section" aria-labelledby="receipt-activity-heading">
+        <section
+          className="receipt-section"
+          aria-labelledby="receipt-activity-heading"
+        >
           <h2 id="receipt-activity-heading" className="receipt-section-title">
             {hasMultipleTransfers ? `Transfers (${transferCount})` : "Activity"}
           </h2>
           <div className="receipt-list-tile">
             <ul className="receipt-detail-list">
-              {hasMultipleTransfers && movements.map((move, index) => (
-                <DetailRow
-                  key={`move-${index}`}
-                  label={`Transfer ${index + 1}`}
-                  value={
-                    <>
-                      <span>
-                        <ReceiptTokenAmount amount={move.amount} /> {move.symbol}
-                      </span>
-                      <span className="receipt-transfer-route">
-                        {move.from} → {move.to}
-                      </span>
-                    </>
-                  }
-                />
-              ))}
+              {hasMultipleTransfers &&
+                movements.map((move, index) => (
+                  <DetailRow
+                    key={`move-${index}`}
+                    label={`Transfer ${index + 1}`}
+                    value={
+                      <>
+                        <span>
+                          <ReceiptTokenAmount amount={move.amount} />{" "}
+                          {move.symbol}
+                        </span>
+                        <span className="receipt-transfer-route">
+                          {move.from} → {move.to}
+                        </span>
+                      </>
+                    }
+                  />
+                ))}
               {entries.map((entry, index) => (
                 <DetailRow
                   key={`entry-${index}`}
@@ -660,7 +822,10 @@ export default function ReceiptCard({
         </section>
       ) : null}
 
-      <section className="receipt-section" aria-labelledby="receipt-details-heading">
+      <section
+        className="receipt-section"
+        aria-labelledby="receipt-details-heading"
+      >
         <h2 id="receipt-details-heading" className="receipt-section-title">
           Details
         </h2>
@@ -679,20 +844,31 @@ export default function ReceiptCard({
             </li>
             <DetailRow
               label="Network"
-              value={<span className="receipt-detail-network">{chainDisplayName}</span>}
+              value={
+                <span className="receipt-detail-network">
+                  {chainDisplayName}
+                </span>
+              }
             />
             <DetailRow label="Block" value={blockNumberDisplay} />
             {details?.fee ? (
-              <DetailRow label="Fee" value={<DetailAmount value={details.fee} />} />
+              <DetailRow
+                label="Fee"
+                value={<DetailAmount value={details.fee} />}
+              />
             ) : evmFee ? (
               <DetailRow
                 label="Fee"
                 value={
                   <>
                     <span>
-                      <ReceiptTokenAmount amount={evmFee.amount} /> {evmFee.symbol}
+                      <ReceiptTokenAmount amount={evmFee.amount} />{" "}
+                      {evmFee.symbol}
                       {evmFee.usd ? (
-                        <span className="receipt-detail-muted"> ({evmFee.usd})</span>
+                        <span className="receipt-detail-muted">
+                          {" "}
+                          ({evmFee.usd})
+                        </span>
                       ) : null}
                     </span>
                     {evmFee.gasUsedText ? (
@@ -711,7 +887,11 @@ export default function ReceiptCard({
                 <span className="receipt-detail-hash-wrap">
                   <span
                     className="receipt-detail-hash"
-                    style={hash.length > 36 ? { maxWidth: `${Math.ceil(hash.length / 2)}ch` } : undefined}
+                    style={
+                      hash.length > 36
+                        ? { maxWidth: `${Math.ceil(hash.length / 2)}ch` }
+                        : undefined
+                    }
                   >
                     {hash}
                   </span>
@@ -731,7 +911,12 @@ export default function ReceiptCard({
             target="_blank"
             rel="noreferrer"
           >
-            <svg className="capsule-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <svg
+              className="capsule-icon"
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+            >
               <path
                 d="M6.5 3.5H4.25A1.25 1.25 0 0 0 3 4.75v7A1.25 1.25 0 0 0 4.25 13h7a1.25 1.25 0 0 0 1.25-1.25V9.5"
                 stroke="currentColor"
@@ -752,9 +937,7 @@ export default function ReceiptCard({
         </div>
       ) : null}
 
-      <footer className="receipt-page-footer receipt-page-footer--center">
-        <Link href="/">Receipt.is</Link>
-      </footer>
+      <ReceiptFooter />
     </ReceiptSurface>
   );
 }

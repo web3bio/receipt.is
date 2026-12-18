@@ -72,29 +72,105 @@ function CopyIconButton({ value }: { value: string }) {
   );
 }
 
-function splitAddressParts(value: string) {
-  if (value.length <= 12) {
-    return { prefix: value, middle: "", suffix: "" };
+function formatSymmetricalParts(value: string, sideChars: number | null) {
+  const has0x = value.startsWith("0x");
+  const body = has0x ? value.slice(2) : value;
+  const edge = 4;
+
+  if (body.length <= edge * 2) {
+    return {
+      prefix: value,
+      leftMid: "",
+      truncated: false,
+      rightMid: "",
+      suffix: "",
+    };
   }
+
+  const prefix = (has0x ? "0x" : "") + body.slice(0, edge);
+  const suffix = body.slice(-edge);
+
+  if (sideChars === null || sideChars * 2 >= body.length) {
+    return {
+      prefix,
+      leftMid: body.slice(edge, -edge),
+      truncated: false,
+      rightMid: "",
+      suffix,
+    };
+  }
+
+  const side = Math.max(edge, sideChars);
   return {
-    prefix: value.slice(0, 6),
-    middle: value.slice(6, -4),
-    suffix: value.slice(-4),
+    prefix,
+    leftMid: body.slice(edge, side),
+    truncated: true,
+    rightMid: body.slice(-side, -edge),
+    suffix,
   };
 }
 
 function FormattedAddress({ value }: { value: string }) {
+  const rowRef = useRef<HTMLSpanElement | null>(null);
+  const [sideChars, setSideChars] = useState<number | null>(8);
+
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el || !value) return;
+    const container = el.parentElement?.parentElement;
+    if (!container) return;
+
+    let cancelled = false;
+    const update = () => {
+      if (cancelled) return;
+      const style = getComputedStyle(el);
+      const fontSize = Number.parseFloat(style.fontSize) || 12;
+      const letterSpacing = Number.parseFloat(style.letterSpacing) || 0;
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      let charWidth = fontSize * 0.6 + letterSpacing;
+      if (ctx) {
+        ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        charWidth = ctx.measureText("0123456789abcdef").width / 16 + letterSpacing;
+      }
+      if (charWidth <= 0) return;
+
+      // Reserve space for the adjacent copy button (20px) + row gap (4px).
+      const available = Math.max(0, container.clientWidth - 24);
+      const maxChars = Math.floor(available / charWidth);
+      const has0x = value.startsWith("0x");
+      const bodyLen = has0x ? value.length - 2 : value.length;
+
+      if (maxChars >= value.length) {
+        setSideChars(null);
+        return;
+      }
+      const overhead = (has0x ? 2 : 0) + 1; // "0x" + "…"
+      const nextSide = Math.max(4, Math.min(Math.floor(bodyLen / 2), Math.floor((maxChars - overhead) / 2)));
+      setSideChars(nextSide);
+    };
+
+    update();
+    document.fonts?.ready.then(update).catch(() => {});
+    const observer = new ResizeObserver(update);
+    observer.observe(container);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
+  }, [value]);
+
   if (!value) return <>-</>;
-  const { prefix, middle, suffix } = splitAddressParts(value);
-  if (!middle) {
-    return <span className="receipt-address-edge">{prefix}</span>;
-  }
+  const { prefix, leftMid, truncated, rightMid, suffix } = formatSymmetricalParts(value, sideChars);
+
   return (
-    <>
+    <span ref={rowRef} className="receipt-address-inner">
       <span className="receipt-address-edge">{prefix}</span>
-      <span className="receipt-address-mid">…</span>
-      <span className="receipt-address-edge">{suffix}</span>
-    </>
+      {leftMid ? <span className="receipt-address-mid">{leftMid}</span> : null}
+      {truncated ? <span className="receipt-address-mid">…</span> : null}
+      {rightMid ? <span className="receipt-address-mid">{rightMid}</span> : null}
+      {suffix ? <span className="receipt-address-edge">{suffix}</span> : null}
+    </span>
   );
 }
 

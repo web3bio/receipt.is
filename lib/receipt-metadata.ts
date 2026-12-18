@@ -89,7 +89,7 @@ function buildSocialMetadata(title: string, description: string, canonicalPath?:
       ...(canonicalPath ? { url: canonicalPath } : {}),
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title,
       description,
     },

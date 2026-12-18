@@ -16,7 +16,9 @@ for (const icon of icons) {
   copyFileSync(resolve(`web3bio-profile-kit/${icon}`), join(iconDirectory, icon.slice("icons/".length)));
 }
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  htmlLimitedBots: /.*/,
+};
 
 export default nextConfig;
 

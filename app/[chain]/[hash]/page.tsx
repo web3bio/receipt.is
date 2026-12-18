@@ -3,6 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { cache, Suspense, type CSSProperties } from "react";
 import ReceiptCard from "@/components/receipt-card";
+import ReceiptFooter from "@/components/receipt-footer";
 import ReceiptSkeleton from "@/components/receipt-skeleton";
 import {
   getChainDisplayName,
@@ -96,6 +97,7 @@ function ErrorState({ message }: { message: string }) {
           <span>Back to home</span>
         </Link>
       </section>
+      <ReceiptFooter />
     </article>
   );
 }
