@@ -5,8 +5,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactN
 import {
   getChainDisplayName,
   getExplorerTxUrl,
-  getNativeLogoUrl,
   getNativeSymbol,
+  getSmoldappTokenLogoUrl,
   normalizeAddress,
 } from "@/lib/chain";
 import {
@@ -486,7 +486,10 @@ export default function ReceiptCard({
         ? ""
         : formatUsdFromTokenRaw(pricingTransfer?.value, tokenDecimals, tokenInfo?.tokenPriceUSD);
   const tokenLogoUrl = nativeTransfer
-    ? getNativeLogoUrl(chain)
+    ? getSmoldappTokenLogoUrl(chain)
+    : getSmoldappTokenLogoUrl(chain, pricingTransfer?.contractAddress);
+  const tokenLogoFallbackUrl = nativeTransfer
+    ? (data.tokenInfo?.image ?? null)
     : (tokenInfo?.image ?? null);
 
   const isSwap = data.type === "contract_call" && Boolean(data.swap);
@@ -510,7 +513,8 @@ export default function ReceiptCard({
     const view = (t: SwapToken) => ({
       amount: formatAmount(t.rawAmount, t.decimals),
       symbol: t.symbol,
-      imageUrl: t.image ?? null,
+      imageUrl: getSmoldappTokenLogoUrl(chain, t.isNative ? null : t.contractAddress),
+      fallbackImageUrl: t.image ?? null,
     });
     return {
       from: view(swap.fromToken),
@@ -518,7 +522,7 @@ export default function ReceiptCard({
       dexName: swap.dexName,
       dexIcon: swap.dexIcon,
     };
-  }, [data.swap]);
+  }, [chain, data.swap]);
 
   const showParties = !hasMultipleTransfers && (fromAddress || toAddress || !details);
   const showActivity = hasMultipleTransfers || entries.length > 0;
@@ -561,6 +565,7 @@ export default function ReceiptCard({
         amount={amount}
         tokenSymbol={tokenSymbol}
         tokenLogoUrl={tokenLogoUrl}
+        tokenLogoFallbackUrl={tokenLogoFallbackUrl}
         relativeTime={relativeTime}
         localTimeText={localTimeText !== "-" ? localTimeText : undefined}
         chainName={chainDisplayName}

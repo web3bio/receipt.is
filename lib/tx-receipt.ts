@@ -3,11 +3,12 @@ import {
   fetchVerifiedContractName,
 } from "@/lib/contracts";
 import {
-  fetchNativeUsd as cgNativeUsd,
+  fetchNativeLogoUrl,
+  fetchNativeUsd,
   fetchTokenInfo,
   nativeSwapToken,
   resolveTokenInfoFromTransfers,
-} from "@/lib/coingecko";
+} from "@/lib/alchemy-prices";
 import { getChainId, normalizeAddress } from "@/lib/chain";
 import { resolveDexDisplay } from "@/lib/dex-display";
 import { receiptHasSwapLogs, resolveDexPlatform } from "@/lib/dex";
@@ -446,11 +447,25 @@ export async function buildTxReceipt(
   const transfer = externalType === "contract_call" && !swap ? selectedTransfer : undefined;
   const { from: fromAddress, to: toAddress } = receiptParties(transaction, transfer);
   const enrichmentSignal = AbortSignal.timeout(RPC_ENRICHMENT_TIMEOUT_MS);
-  const [fromProfile, toProfile, ethUsd] = await Promise.all([
+  const [fromProfile, toProfile, ethUsd, nativeLogo] = await Promise.all([
     resolveNsProfile(fromAddress ?? "", enrichmentSignal),
     resolveNsProfile(toAddress ?? "", enrichmentSignal),
-    cgNativeUsd(chain, blockTs),
+    fetchNativeUsd(chain, blockTs),
+    externalType === "native_transfer" || (swap && (swap.fromToken.isNative || swap.toToken.isNative))
+      ? fetchNativeLogoUrl(chain)
+      : null,
   ]);
+  const resolvedTokenInfo =
+    externalType === "native_transfer" && !tokenInfo && nativeLogo
+      ? { image: nativeLogo }
+      : tokenInfo;
+  const resolvedSwap = swap && nativeLogo
+    ? {
+        ...swap,
+        fromToken: swap.fromToken.isNative ? { ...swap.fromToken, image: nativeLogo } : swap.fromToken,
+        toToken: swap.toToken.isNative ? { ...swap.toToken, image: nativeLogo } : swap.toToken,
+      }
+    : swap;
 
   return {
     chain,
@@ -465,11 +480,11 @@ export async function buildTxReceipt(
     receipt: sanitizedReceipt,
     block: block ?? null,
     erc20Transfers: { total: erc20Transfers.length, transfers: erc20Transfers },
-    tokenInfo,
+    tokenInfo: resolvedTokenInfo,
     tokenInfoContractAddress,
     calledContract,
     ethUsd,
-    swap,
+    swap: resolvedSwap,
     from: fromProfile,
     to: toProfile,
   };

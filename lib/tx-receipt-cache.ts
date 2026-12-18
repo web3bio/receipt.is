@@ -3,8 +3,8 @@ import { buildNativeReceipt } from "@/lib/native-receipt";
 import { buildTxReceipt } from "@/lib/tx-receipt";
 import type { TxReceiptPayload } from "@/lib/types";
 
-const NATIVE_RECEIPT_CACHE = "receipt-tx-v1";
-const EVM_RECEIPT_CACHE = "receipt-evm-tx-v3";
+const NATIVE_RECEIPT_CACHE = "receipt-tx-v2";
+const EVM_RECEIPT_CACHE = "receipt-evm-tx-v4";
 const DOGE_RECEIPT_CACHE = "receipt-doge-tx-v2";
 const RECEIPT_TTL_SECONDS = 365 * 24 * 60 * 60;
 

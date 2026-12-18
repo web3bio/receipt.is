@@ -29,42 +29,6 @@ const EVM_NETWORKS = {
 
 export type SupportedChain = keyof typeof EVM_NETWORKS;
 
-const COINGECKO_PLATFORM: Record<SupportedChain, string> = {
-  ethereum: "ethereum",
-  base: "base",
-  bsc: "binance-smart-chain",
-  arbitrum: "arbitrum-one",
-  optimism: "optimistic-ethereum",
-  lens: "lens",
-  polygon: "polygon-pos",
-  avalanche: "avalanche",
-  gnosis: "xdai",
-  mantle: "mantle",
-  world: "world-chain",
-  plasma: "plasma",
-  unichain: "unichain",
-  scroll: "scroll",
-  linea: "linea",
-  zksync: "zksync",
-  zora: "zora",
-  "arbitrum-nova": "arbitrum-nova",
-  xlayer: "x-layer",
-  apechain: "apechain",
-  flow: "flow-evm",
-  fantom: "fantom",
-  conflux: "conflux",
-};
-
-const NATIVE_LOGO: Partial<Record<SupportedChain, string>> = {
-  ethereum: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
-  base: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
-  arbitrum: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
-  optimism: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
-  bsc: "https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png",
-  lens: "https://coin-images.coingecko.com/coins/images/30663/small/gho-token-logo.png",
-  world: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",
-};
-
 const NATIVE_NETWORKS = {
   bitcoin: Network.bitcoin,
   doge: Network.doge,
@@ -188,10 +152,6 @@ export function getChainId(chain: string) {
   return getReceiptNetwork(chain)?.chainId?.toString();
 }
 
-export function getCoingeckoPlatform(chain: string) {
-  return COINGECKO_PLATFORM[normalizeChain(chain) as SupportedChain];
-}
-
 export function getExplorerTxUrl(chain: string, hash: string) {
   const key = normalizeChain(chain);
   const prefix = getReceiptNetwork(key)?.scanPrefixTx;
@@ -202,9 +162,16 @@ export function getNativeSymbol(chain: string) {
   return getReceiptNetwork(normalizeChain(chain))?.nativeSymbol ?? "ETH";
 }
 
-export function getNativeLogoUrl(chain: string) {
-  const key = normalizeChain(chain) as SupportedChain;
-  return NATIVE_LOGO[key] ?? (getNativeSymbol(key) === "ETH" ? NATIVE_LOGO.ethereum ?? null : null);
+const SMOLDAPP_NATIVE_ADDRESS = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+
+export function getSmoldappTokenLogoUrl(chain: string, contractAddress?: string | null) {
+  const key = normalizeChain(chain);
+  if (isNativeChain(key)) return null;
+  const chainId = getChainId(key);
+  if (!chainId) return null;
+  const address = contractAddress?.trim().toLowerCase() || SMOLDAPP_NATIVE_ADDRESS;
+  if (!/^0x[a-f0-9]{40}$/.test(address)) return null;
+  return `https://assets.smold.app/api/token/${chainId}/${address}/logo-128.png`;
 }
 
 export function normalizeAddress(value?: string) {

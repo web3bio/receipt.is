@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import ReceiptTokenAmount from "@/components/receipt-token-amount";
 
 type OverviewVariant = "contract_call" | "token_transfer" | "swap" | "transaction";
@@ -9,6 +9,7 @@ export type SwapTokenView = {
   amount: string;
   symbol: string;
   imageUrl?: string | null;
+  fallbackImageUrl?: string | null;
 };
 
 export type OverviewCardProps = {
@@ -21,6 +22,7 @@ export type OverviewCardProps = {
   amount: string;
   tokenSymbol: string;
   tokenLogoUrl?: string | null;
+  tokenLogoFallbackUrl?: string | null;
   relativeTime: string;
   localTimeText?: string;
   chainName?: string;
@@ -29,6 +31,35 @@ export type OverviewCardProps = {
   swap?: { from: SwapTokenView; to: SwapTokenView } | null;
   children?: ReactNode;
 };
+
+function TokenLogo({
+  src,
+  fallbackSrc,
+}: {
+  src?: string | null;
+  fallbackSrc?: string | null;
+}) {
+  const primary = src?.trim() || null;
+  const secondary = fallbackSrc?.trim() && fallbackSrc.trim() !== primary
+    ? fallbackSrc.trim()
+    : null;
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
+  const current = stage === 0 ? (primary ?? secondary) : stage === 1 ? (primary ? secondary : null) : null;
+
+  if (!current) return null;
+
+  return (
+    <span className="receipt-token-strip">
+      <img
+        src={current}
+        alt=""
+        width={20}
+        height={20}
+        onError={() => setStage((prev) => (prev === 0 ? 1 : 2))}
+      />
+    </span>
+  );
+}
 
 function normalizeUsdHeadline(raw: string) {
   return raw
@@ -102,11 +133,7 @@ function UsdPriceRow({ value }: { value: string }) {
 function SwapTokenInline({ token }: { token: SwapTokenView }) {
   return (
     <span className="receipt-overview-amount">
-      {token.imageUrl ? (
-        <span className="receipt-token-strip">
-          <img src={token.imageUrl} alt="" width={20} height={20} />
-        </span>
-      ) : null}
+      <TokenLogo src={token.imageUrl} fallbackSrc={token.fallbackImageUrl} />
       <strong>
         <ReceiptTokenAmount amount={token.amount} />
       </strong>
@@ -159,6 +186,7 @@ export default function OverviewSection({
   amount,
   tokenSymbol,
   tokenLogoUrl,
+  tokenLogoFallbackUrl,
   relativeTime,
   localTimeText,
   chainName,
@@ -216,11 +244,7 @@ export default function OverviewSection({
             className={`receipt-hero-primary-row${hasPrice ? "" : " receipt-hero-primary-row--standalone"}`}
           >
             <span className="receipt-overview-amount">
-              {tokenLogoUrl ? (
-                <span className="receipt-token-strip">
-                  <img src={tokenLogoUrl} alt="" width={20} height={20} />
-                </span>
-              ) : null}
+              <TokenLogo src={tokenLogoUrl} fallbackSrc={tokenLogoFallbackUrl} />
               <strong>
                 <ReceiptTokenAmount amount={amount} />
               </strong>
