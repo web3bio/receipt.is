@@ -21,6 +21,7 @@ import {
   normalizeUsdText,
   type ParsedProfile,
 } from "@/lib/format";
+import { classifyReceiptKind, receiptKindLabel } from "@/lib/receipt-kind";
 import { SITE_NAME } from "@/lib/receipt-metadata";
 import { receiptParties, selectReceiptTransfer } from "@/lib/receipt-transfer";
 import { getCachedTxReceipt } from "@/lib/tx-receipt-cache";
@@ -280,44 +281,66 @@ export default async function Image({
     ? normalizeUsdText(rawUsd)
     : "";
 
+  const isDeploy = !details && data.type === "contract_creation";
   const isSwap = data.type === "contract_call" && Boolean(data.swap);
-  const isTransferLayout = !isSwap && (nativeTransfer || Boolean(transfer));
+  const isTransferLayout = !isSwap && !isDeploy && (nativeTransfer || Boolean(transfer));
   const isContractCall =
     !details &&
     !hasMultipleTransfers &&
+    !isDeploy &&
     data.type === "contract_call" &&
     Boolean((toAddress ?? "").trim()) &&
     !isSwap &&
     !isTransferLayout;
 
+  const receiptKind = classifyReceiptKind({
+    data,
+    isSwap,
+    isContractCall,
+    isDeploy,
+    hasMultipleTransfers,
+    hasPrimaryMove: Boolean(primaryMove),
+    fromAddress,
+    toAddress: isDeploy ? (data.contractAddress ?? toAddress) : toAddress,
+  });
+
   const variant = isSwap
     ? "swap"
-    : isContractCall
+    : isContractCall || isDeploy
       ? "contract_call"
       : hasMultipleTransfers || (details && !primaryMove)
         ? "transaction"
         : "token_transfer";
 
-  const kindText =
-    variant === "swap"
-      ? "Swap"
-      : variant === "contract_call"
-        ? "Contract call"
-        : variant === "transaction"
-          ? "Transaction"
-          : "Transfer";
+  const kindText = receiptKindLabel(receiptKind);
 
-  const methodTitle = isContractCall
-    ? formatOverviewContractMethodPhrase(data.functionName, data.functionSelector)
-    : transactionSummary ?? (details && data.functionName ? formatOverviewContractMethodPhrase(data.functionName) : "Transaction");
+  const batchMethod = variant === "transaction" && data.functionName
+    ? formatOverviewContractMethodPhrase(data.functionName)
+    : undefined;
+  const methodTitle = isDeploy
+    ? "Contract Deploy"
+    : isContractCall
+      ? formatOverviewContractMethodPhrase(data.functionName, data.functionSelector)
+      : batchMethod ?? transactionSummary ?? (details && data.functionName ? formatOverviewContractMethodPhrase(data.functionName) : "Transaction");
+  const batchSubtitle = batchMethod && transactionSummary ? transactionSummary : "";
+
+  const resolvedToAddress = isDeploy
+    ? (data.contractAddress ?? toAddress)
+    : isSwap
+      ? (data.swap?.routerAddress ?? toAddress)
+      : toAddress;
 
   const fromParty = formatParty(data.from, fromAddress);
-  const rawToParty = formatParty(data.to, toAddress);
+  const rawToParty = formatParty(data.to, resolvedToAddress);
   const toParty = {
-    name: isContractCall && toAddress ? contractLabelForTo(toAddress, data, rawToParty.name) : rawToParty.name,
+    name: isSwap
+      ? (data.swap?.dexName ?? rawToParty.name)
+      : isContractCall && toAddress
+        ? contractLabelForTo(toAddress, data, rawToParty.name)
+        : rawToParty.name,
     shortAddress: rawToParty.shortAddress,
   };
-  const showParties = !hasMultipleTransfers && Boolean(fromAddress || toAddress);
+  const showParties = !hasMultipleTransfers && Boolean(fromAddress || resolvedToAddress);
   const utcTime = formatBlockTimestamp(data.blockTimestamp, "utc");
   const timeDisplay = utcTime && utcTime !== "-" ? `${utcTime} UTC` : "";
 
@@ -445,7 +468,15 @@ export default async function Image({
                     }}
                   >
                     <span>{swapFrom}</span>
-                    <span style={{ color: "#737373", fontWeight: 500 }}>→</span>
+                    <svg width="32" height="32" viewBox="0 0 16 16" fill="none">
+                      <path
+                        d="M6 3.75 10.25 8 6 12.25"
+                        stroke="#737373"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
                     <span>{swapTo}</span>
                   </div>
                   {data.swap.dexName?.trim() ? (
@@ -457,13 +488,28 @@ export default async function Image({
               ) : variant === "contract_call" || variant === "transaction" ? (
                 <div
                   style={{
-                    fontSize: OG_TEXT.displaySub,
-                    fontWeight: 700,
-                    color: "#0a0a0a",
-                    letterSpacing: "-0.03em",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 10,
                   }}
                 >
-                  {methodTitle}
+                  <div
+                    style={{
+                      display: "flex",
+                      fontSize: OG_TEXT.displaySub,
+                      fontWeight: 700,
+                      color: "#0a0a0a",
+                      letterSpacing: "-0.03em",
+                    }}
+                  >
+                    {methodTitle}
+                  </div>
+                  {batchSubtitle ? (
+                    <div style={{ display: "flex", fontSize: OG_TEXT.sm, fontWeight: 500, color: "#737373" }}>
+                      {batchSubtitle}
+                    </div>
+                  ) : null}
                 </div>
               ) : usdValue ? (
                 <div
@@ -549,7 +595,9 @@ export default async function Image({
                 }}
               >
                 <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
-                  <div style={{ fontSize: OG_TEXT.sm, fontWeight: 500, color: "#737373" }}>From</div>
+                  <div style={{ fontSize: OG_TEXT.sm, fontWeight: 500, color: "#737373" }}>
+                    {isDeploy ? "Deployer" : receiptKind === "mint" ? "Origin" : "From"}
+                  </div>
                   {fromParty.name ? (
                     <div style={{ fontSize: OG_TEXT.base, fontWeight: 600, color: "#0a0a0a" }}>
                       {fromParty.name}
@@ -578,17 +626,31 @@ export default async function Image({
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    fontSize: OG_TEXT.sm,
-                    color: "#737373",
                     flexShrink: 0,
                   }}
                 >
-                  →
+                  <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
+                    <path
+                      d="M6.25 4.5 9.75 8 6.25 11.5"
+                      stroke="#737373"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </div>
 
                 <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
                   <div style={{ fontSize: OG_TEXT.sm, fontWeight: 500, color: "#737373" }}>
-                    {isContractCall ? "Contract" : "To"}
+                    {isSwap
+                      ? "Router"
+                      : isContractCall || isDeploy
+                        ? "Contract"
+                        : receiptKind === "mint"
+                          ? "Recipient"
+                          : receiptKind === "burn"
+                            ? "Burn Address"
+                            : "To"}
                   </div>
                   {toParty.name ? (
                     <div style={{ fontSize: OG_TEXT.base, fontWeight: 600, color: "#0a0a0a" }}>

@@ -14,9 +14,11 @@ export type SwapTokenView = {
 
 export type OverviewCardProps = {
   variant: OverviewVariant;
+  kindLabelText?: string;
   statusLabel: string;
   statusClass: string;
   methodPhrase?: string;
+  metaSummary?: string;
   transactionNote?: string;
   usdValue: string;
   amount: string;
@@ -178,9 +180,11 @@ function RelativeTime({
 
 export default function OverviewSection({
   variant,
+  kindLabelText,
   statusLabel,
   statusClass,
   methodPhrase,
+  metaSummary,
   transactionNote,
   usdValue,
   amount,
@@ -200,7 +204,9 @@ export default function OverviewSection({
   const hasRelativeTime = Boolean(relativeTime && relativeTime !== "-");
   const title = (methodPhrase ?? "").trim() || "Contract";
   const swapDex = variant === "swap" && swap ? dexName?.trim() : "";
-  const showMeta = Boolean(swapDex || transactionNote);
+  const summary = metaSummary?.trim() || "";
+  const displayKind = kindLabelText?.trim() || kindLabel(variant);
+  const showMeta = Boolean(swapDex || summary || transactionNote);
 
   return (
     <section className="receipt-hero" data-variant={variant}>
@@ -208,7 +214,7 @@ export default function OverviewSection({
         <span className="receipt-hero-kind">
           <span className={`receipt-status ${statusClass}`}>{statusLabel}</span>
           {chainName ? <span>{chainName}</span> : null}
-          <span>{chainName ? `· ${kindLabel(variant)}` : kindLabel(variant)}</span>
+          <span>{chainName ? `· ${displayKind}` : displayKind}</span>
         </span>
         {hasRelativeTime ? (
           <RelativeTime relativeTime={relativeTime} localTimeText={localTimeText} />
@@ -224,7 +230,15 @@ export default function OverviewSection({
           >
             <SwapTokenInline token={swap.from} />
             <span className="receipt-overview-swap-arrow" aria-hidden="true">
-              →
+              <svg viewBox="0 0 16 16" fill="none">
+                <path
+                  d="M6 3.75 10.25 8 6 12.25"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </span>
             <SwapTokenInline token={swap.to} />
           </div>
@@ -237,7 +251,6 @@ export default function OverviewSection({
         ) : variant === "contract_call" ? (
           <div className="receipt-hero-primary-row receipt-hero-primary-row--standalone">
             <span className="receipt-overview-method">{title}</span>
-            <span className="receipt-overview-method-badge">Function</span>
           </div>
         ) : (
           <div
@@ -256,6 +269,8 @@ export default function OverviewSection({
 
       {showMeta ? (
         <p className="receipt-hero-meta">
+          {summary ? <span>{summary}</span> : null}
+          {summary && swapDex ? <span aria-hidden="true">·</span> : null}
           {swapDex ? (
             <span className="receipt-overview-dex">
               <span>on</span>

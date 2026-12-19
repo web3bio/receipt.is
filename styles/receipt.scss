@@ -13,8 +13,8 @@
   --text-base: 14px;
   --text-display: clamp(36px, 9vw, 52px);
 
-  font: 500 var(--text-base)/1.45 var(--font-sans);
-  letter-spacing: -0.03em;
+  font: 500 var(--text-base)/1.5 var(--font-sans);
+  letter-spacing: 0;
   color: var(--ink);
   background: var(--page);
   -webkit-font-smoothing: antialiased;
@@ -266,7 +266,6 @@ a {
   border-radius: 999px;
   font-size: var(--text-sm);
   font-weight: 500;
-  letter-spacing: -0.02em;
   background: var(--receipt-status-bg, var(--tile));
   color: var(--receipt-status-ink, var(--ink));
   white-space: nowrap;
@@ -308,7 +307,6 @@ a {
   padding: 0 18px;
   border-radius: 999px;
   font-weight: 500;
-  letter-spacing: -0.02em;
   white-space: nowrap;
   text-decoration: none;
   transition:
@@ -447,7 +445,6 @@ a {
   font-size: var(--text-sm);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
   line-height: 1.4;
   white-space: nowrap;
   pointer-events: none;
@@ -472,7 +469,7 @@ a {
 .receipt-overview-price {
   font-size: calc(var(--text-display) * 1.25);
   font-weight: 900;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.025em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -512,18 +509,18 @@ a {
     .receipt-overview-amount strong {
       font-size: var(--text-display);
       font-weight: 700;
-      letter-spacing: -0.045em;
+      letter-spacing: -0.025em;
       line-height: 1.08;
     }
 
     .receipt-overview-symbol {
       font-size: calc(var(--text-display) * 0.62);
-      letter-spacing: -0.03em;
+      letter-spacing: -0.015em;
     }
 
     .receipt-overview-method {
       font-size: calc(var(--text-display) * 0.62);
-      letter-spacing: -0.04em;
+      letter-spacing: -0.02em;
       line-height: 1.12;
     }
   }
@@ -540,7 +537,7 @@ a {
   strong {
     font-size: var(--text-base);
     font-weight: 600;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.01em;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
@@ -592,8 +589,17 @@ a {
 }
 
 .receipt-overview-swap-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--muted);
-  font-weight: 500;
+  flex: none;
+
+  svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+  }
 }
 
 .receipt-hero-meta {
@@ -808,11 +814,10 @@ a {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--page);
+  background: rgba(0, 0, 0, 0.06);
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 600;
-  letter-spacing: -0.02em;
   text-transform: uppercase;
   overflow: hidden;
   flex: none;
@@ -1045,7 +1050,6 @@ a {
 
 .receipt-detail-hash {
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
   letter-spacing: 0;
   line-height: 1.45;
   color: var(--ink);
@@ -1065,13 +1069,28 @@ a {
 }
 
 .receipt-transfer-route {
-  display: block;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 4px;
+  margin-left: 2px;
   margin-top: 2px;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  letter-spacing: -0.01em;
   color: var(--muted);
   word-break: break-all;
+
+  @media (max-width: 460px) {
+    justify-content: flex-start;
+  }
+}
+
+.receipt-transfer-arrow {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--muted);
 }
 
 /* Time row + format dropdown menu */
@@ -1352,7 +1371,6 @@ a {
   color: var(--ink);
   font-size: var(--text-sm);
   font-weight: 500;
-  letter-spacing: -0.02em;
   transition: background-color 0.14s;
 
   &:hover {
@@ -1375,7 +1393,7 @@ a {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px 16px;
+  gap: 8px;
   font-size: var(--text-sm);
   color: var(--muted);
 

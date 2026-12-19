@@ -32,6 +32,7 @@ import {
   type BlockTimestampMode,
   type ParsedProfile,
 } from "@/lib/format";
+import { classifyReceiptKind, receiptKindLabel } from "@/lib/receipt-kind";
 import { receiptParties, selectReceiptTransfer } from "@/lib/receipt-transfer";
 import type {
   ReceiptMovement,
@@ -620,19 +621,32 @@ export default function ReceiptCard({
     ? (data.tokenInfo?.image ?? null)
     : (tokenInfo?.image ?? null);
 
+  const isDeploy = !details && data.type === "contract_creation";
   const isSwap = data.type === "contract_call" && Boolean(data.swap);
-  const isTransferLayout = !isSwap && (nativeTransfer || Boolean(transfer));
+  const isTransferLayout = !isSwap && !isDeploy && (nativeTransfer || Boolean(transfer));
   const isContractCall =
     !details &&
     !hasMultipleTransfers &&
+    !isDeploy &&
     data.type === "contract_call" &&
     Boolean((toAddress ?? "").trim()) &&
     !isSwap &&
     !isTransferLayout;
 
+  const receiptKind = classifyReceiptKind({
+    data,
+    isSwap,
+    isContractCall,
+    isDeploy,
+    hasMultipleTransfers,
+    hasPrimaryMove: Boolean(primaryMove),
+    fromAddress,
+    toAddress: isDeploy ? (data.contractAddress ?? toAddress) : toAddress,
+  });
+
   const overviewVariant = isSwap
     ? "swap"
-    : isContractCall
+    : isContractCall || isDeploy
       ? "contract_call"
       : hasMultipleTransfers || (details && !primaryMove)
         ? "transaction"
@@ -657,11 +671,49 @@ export default function ReceiptCard({
       to: view(swap.toToken),
       dexName: swap.dexName,
       dexIcon: swap.dexIcon,
+      routerAddress: swap.routerAddress,
     };
   }, [chain, data.swap]);
 
+  const swapUsd = useMemo(() => {
+    const swap = data.swap;
+    if (!swap) return null;
+    const STABLES = new Set(["USDC", "USDT", "DAI", "USDS", "PYUSD", "FDUSD", "BUSD", "TUSD"]);
+    const tryToken = (t: SwapToken) => {
+      if (t.isNative && data.ethUsd) {
+        return formatUsdFromTokenRaw(t.rawAmount, t.decimals, data.ethUsd);
+      }
+      if (
+        t.contractAddress &&
+        normalizeAddress(t.contractAddress) === normalizeAddress(data.tokenInfo?.contractAddress) &&
+        data.tokenInfo?.tokenPriceUSD
+      ) {
+        return formatUsdFromTokenRaw(t.rawAmount, t.decimals, data.tokenInfo.tokenPriceUSD);
+      }
+      if (STABLES.has(t.symbol.trim().toUpperCase())) {
+        return formatUsdFromTokenRaw(t.rawAmount, t.decimals, "1");
+      }
+      return "-";
+    };
+    const candidate = [tryToken(swap.fromToken), tryToken(swap.toToken)].find(
+      (v) => v && v !== "-",
+    );
+    return candidate ? normalizeUsdText(candidate) : null;
+  }, [data.ethUsd, data.swap, data.tokenInfo]);
+
+  const batchMethodPhrase =
+    overviewVariant === "transaction" && data.functionName
+      ? formatOverviewContractMethodPhrase(data.functionName)
+      : undefined;
+
+  const resolvedToAddress = isDeploy
+    ? (data.contractAddress ?? toAddress)
+    : isSwap
+      ? (swapView?.routerAddress ?? toAddress)
+      : toAddress;
+
   const showParties =
-    !hasMultipleTransfers && (fromAddress || toAddress || !details);
+    !hasMultipleTransfers && (fromAddress || resolvedToAddress || !details);
   const showActivity = hasMultipleTransfers || entries.length > 0;
 
   const evmFee = useMemo(() => {
@@ -688,18 +740,31 @@ export default function ReceiptCard({
 
       <OverviewSection
         variant={overviewVariant}
+        kindLabelText={receiptKindLabel(receiptKind)}
         statusLabel={getStatusLabel(txStatus)}
         statusClass={getStatusClass(txStatus)}
         methodPhrase={
-          isContractCall
-            ? formatOverviewContractMethodPhrase(
-                data.functionName,
-                data.functionSelector,
-              )
-            : (transactionSummary ??
-              (details
-                ? formatOverviewContractMethodPhrase(data.functionName)
-                : undefined))
+          isDeploy
+            ? "Contract Deploy"
+            : isContractCall
+              ? formatOverviewContractMethodPhrase(
+                  data.functionName,
+                  data.functionSelector,
+                )
+              : (batchMethodPhrase ??
+                transactionSummary ??
+                (details
+                  ? formatOverviewContractMethodPhrase(data.functionName)
+                  : undefined))
+        }
+        metaSummary={
+          isSwap
+            ? swapUsd
+              ? `≈ ${swapUsd}`
+              : undefined
+            : batchMethodPhrase && transactionSummary
+              ? transactionSummary
+              : undefined
         }
         transactionNote={
           details &&
@@ -711,7 +776,9 @@ export default function ReceiptCard({
             : undefined
         }
         usdValue={
-          usdValue === "-" || (hasMultipleTransfers && !isSwap) ? "" : usdValue
+          usdValue === "-" || isSwap || isDeploy || (hasMultipleTransfers && !isSwap)
+            ? ""
+            : usdValue
         }
         amount={amount}
         tokenSymbol={tokenSymbol}
@@ -729,8 +796,18 @@ export default function ReceiptCard({
         {showParties ? (
           <>
             <AddressSection
-              title="From"
-              name={fromProfile.partyName}
+              title={
+                isDeploy
+                  ? "Deployer"
+                  : receiptKind === "mint"
+                    ? "Origin"
+                    : "From"
+              }
+              name={
+                receiptKind === "mint" && !fromProfile.partyName
+                  ? "Zero Address"
+                  : fromProfile.partyName
+              }
               handle={fromProfile.partyHandle}
               address={fromProfile.addressValue ?? fromAddress}
               avatarUrl={fromProfile.avatarUrl}
@@ -740,9 +817,9 @@ export default function ReceiptCard({
               <span className="receipt-flow-arrow">
                 <svg viewBox="0 0 16 16" fill="none">
                   <path
-                    d="M8 3.25v9.5m0 0-3.5-3.5M8 12.75l3.5-3.5"
+                    d="M4.5 6.25 8 9.75 11.5 6.25"
                     stroke="currentColor"
-                    strokeWidth="1.5"
+                    strokeWidth="1.6"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
@@ -751,22 +828,40 @@ export default function ReceiptCard({
               <span className="receipt-flow-line" />
             </div>
             <AddressSection
-              title={isContractCall ? "Contract" : "To"}
-              name={
-                isContractCall && toAddress
-                  ? contractLabelForTo(
-                      toAddress,
-                      data,
-                      toProfile.partyName ?? "",
-                    ) || undefined
-                  : toProfile.partyName
+              title={
+                isSwap
+                  ? "Router"
+                  : isContractCall || isDeploy
+                    ? "Contract"
+                    : receiptKind === "mint"
+                      ? "Recipient"
+                      : receiptKind === "burn"
+                        ? "Burn Address"
+                        : "To"
               }
-              handle={isContractCall ? undefined : toProfile.partyHandle}
-              address={toProfile.addressValue ?? toAddress}
+              name={
+                isSwap
+                  ? (swapView?.dexName ?? toProfile.partyName)
+                  : isContractCall && toAddress
+                    ? contractLabelForTo(
+                        toAddress,
+                        data,
+                        toProfile.partyName ?? "",
+                      ) || undefined
+                    : toProfile.partyName
+              }
+              handle={
+                isContractCall || isDeploy || isSwap
+                  ? undefined
+                  : toProfile.partyHandle
+              }
+              address={resolvedToAddress ?? toProfile.addressValue}
               avatarUrl={
-                isContractCall && toAddress
-                  ? avatarForTo(toAddress, data, toProfile.avatarUrl)
-                  : toProfile.avatarUrl
+                isSwap && swapView?.dexIcon
+                  ? swapView.dexIcon
+                  : isContractCall && toAddress
+                    ? avatarForTo(toAddress, data, toProfile.avatarUrl)
+                    : toProfile.avatarUrl
               }
             />
           </>
@@ -795,7 +890,22 @@ export default function ReceiptCard({
                           {move.symbol}
                         </span>
                         <span className="receipt-transfer-route">
-                          {move.from} → {move.to}
+                          <span title={move.from}>{formatText(move.from, 14)}</span>
+                          <svg
+                            className="receipt-transfer-arrow"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M6 3.75 10.25 8 6 12.25"
+                              stroke="currentColor"
+                              strokeWidth="1.75"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                          <span title={move.to}>{formatText(move.to, 14)}</span>
                         </span>
                       </>
                     }

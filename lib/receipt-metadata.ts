@@ -16,6 +16,7 @@ import {
   getStatusLabel,
   type ParsedProfile,
 } from "@/lib/format";
+import { classifyReceiptKind, receiptKindLabel } from "@/lib/receipt-kind";
 import { receiptParties, selectReceiptTransfer } from "@/lib/receipt-transfer";
 import type { TokenInfo, TxReceiptData } from "@/lib/types";
 
@@ -174,21 +175,43 @@ export function buildReceiptMetadata(
         : formatUsdFromTokenRaw(pricingTransfer?.value, tokenDecimals, tokenInfo?.tokenPriceUSD);
   const usdValue = rawUsd && rawUsd !== "-" ? normalizeUsd(rawUsd) : "";
 
+  const isDeploy = !details && data.type === "contract_creation";
   const isSwap = data.type === "contract_call" && Boolean(data.swap);
-  const isTransferLayout = !isSwap && (nativeTransfer || Boolean(transfer));
+  const isTransferLayout = !isSwap && !isDeploy && (nativeTransfer || Boolean(transfer));
   const isContractCall =
     !details &&
     !hasMultipleTransfers &&
+    !isDeploy &&
     data.type === "contract_call" &&
     Boolean((toAddress ?? "").trim()) &&
     !isSwap &&
     !isTransferLayout;
+
+  const receiptKind = classifyReceiptKind({
+    data,
+    isSwap,
+    isContractCall,
+    isDeploy,
+    hasMultipleTransfers,
+    hasPrimaryMove: Boolean(primaryMove),
+    fromAddress,
+    toAddress: isDeploy ? (data.contractAddress ?? toAddress) : toAddress,
+  });
 
   const fromLabel = formatPartyLabel(data.from, fromAddress, Boolean(details));
   const toLabel = formatPartyLabel(data.to, toAddress, Boolean(details));
 
   const utcTime = formatBlockTimestamp(data.blockTimestamp, "utc");
   const timeSuffix = utcTime && utcTime !== "-" ? ` · ${utcTime} UTC` : "";
+
+  if (isDeploy) {
+    const deployedAddr = data.contractAddress ? formatText(data.contractAddress, 14) : undefined;
+    const title = `Contract Deploy on ${chainName}`;
+    const byPart = fromLabel ? ` by ${fromLabel}` : "";
+    const contractPart = deployedAddr ? ` (${deployedAddr})` : "";
+    const description = `${statusLabel} contract deployment${contractPart}${byPart} on ${chainName}${timeSuffix}.`;
+    return buildSocialMetadata(title, description, canonicalPath);
+  }
 
   if (isSwap && data.swap) {
     const fromAmt = formatReadableAmount(formatAmount(data.swap.fromToken.rawAmount, data.swap.fromToken.decimals));
@@ -205,21 +228,25 @@ export function buildReceiptMetadata(
   if (isContractCall) {
     const methodPhrase = formatOverviewContractMethodPhrase(data.functionName, data.functionSelector);
     const targetLabel = toAddress ? contractLabelForTo(toAddress, data, toLabel) : toLabel;
+    const kindWord = receiptKindLabel(receiptKind);
     const title = methodPhrase !== "Contract"
       ? `${methodPhrase} on ${chainName}`
-      : `Contract Call on ${chainName}`;
+      : `${kindWord} on ${chainName}`;
     const callerPart = fromLabel ? ` by ${fromLabel}` : "";
     const targetPart = targetLabel ? ` on ${targetLabel}` : "";
     const methodDetail = methodPhrase !== "Contract" ? ` (${methodPhrase})` : "";
-    const description = `${statusLabel} contract call${methodDetail}${callerPart}${targetPart} on ${chainName}${timeSuffix}.`;
+    const description = `${statusLabel} ${kindWord.toLowerCase()}${methodDetail}${callerPart}${targetPart} on ${chainName}${timeSuffix}.`;
     return buildSocialMetadata(title, description, canonicalPath);
   }
 
   if (hasMultipleTransfers || (details && !primaryMove)) {
-    const summary = transactionSummary ?? (details && data.functionName
+    const methodPhrase = data.functionName
       ? formatOverviewContractMethodPhrase(data.functionName)
-      : undefined);
-    const title = `${chainName} Transaction ${shortHash}`;
+      : undefined;
+    const summary = transactionSummary ?? methodPhrase;
+    const title = methodPhrase
+      ? `${methodPhrase} on ${chainName}`
+      : `${chainName} Transaction ${shortHash}`;
     const summaryPart = summary ? ` (${summary})` : "";
     const partyPart = fromLabel && toLabel
       ? ` from ${fromLabel} to ${toLabel}`
@@ -232,9 +259,10 @@ export function buildReceiptMetadata(
 
   const amountPart = readableAmount ? `${readableAmount} ${tokenSymbol}` : tokenSymbol;
   const usdPart = usdValue ? ` (${usdValue})` : "";
+  const actionWord = receiptKindLabel(receiptKind);
   const title = readableAmount
-    ? `${amountPart} Transfer on ${chainName}`
-    : `${chainName} Transfer ${shortHash}`;
+    ? `${amountPart} ${actionWord} on ${chainName}`
+    : `${chainName} ${actionWord} ${shortHash}`;
   const partyPart = fromLabel && toLabel
     ? ` from ${fromLabel} to ${toLabel}`
     : fromLabel
@@ -242,6 +270,6 @@ export function buildReceiptMetadata(
       : toLabel
         ? ` to ${toLabel}`
         : "";
-  const description = `${statusLabel} transfer of ${amountPart}${usdPart}${partyPart} on ${chainName}${timeSuffix}.`;
+  const description = `${statusLabel} ${actionWord.toLowerCase()} of ${amountPart}${usdPart}${partyPart} on ${chainName}${timeSuffix}.`;
   return buildSocialMetadata(title, description, canonicalPath);
 }

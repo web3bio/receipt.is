@@ -70,7 +70,7 @@ export type TxReceiptPayload = {
 type ReceiptTransferData = Pick<Erc20Transfer, "from" | "to" | "value" | "contractAddress" | "tokenSymbol" | "tokenDecimal">;
 
 export type TxReceiptData = Pick<TxReceiptPayload,
-  "type" | "txStatus" | "functionName" | "functionSelector" |
+  "type" | "txStatus" | "functionName" | "functionSelector" | "contractAddress" |
   "tokenInfo" | "tokenInfoContractAddress" | "calledContract" | "ethUsd" | "swap"
 > & {
   transaction: Pick<JsonRecord, "from" | "to" | "value" | "blockNumber">;
@@ -91,14 +91,14 @@ function asQuantityString(value: unknown): string | undefined {
 
 export function toReceiptData(payload: TxReceiptPayload): TxReceiptData {
   const {
-    type, txStatus, functionName, functionSelector, tokenInfo,
+    type, txStatus, functionName, functionSelector, contractAddress, tokenInfo,
     tokenInfoContractAddress, calledContract, ethUsd, swap,
   } = payload;
   const { from, to, value, blockNumber } = payload.transaction;
   const details = payload.nativeDetails;
   const timestamp = payload.block?.timestamp;
   return {
-    type, txStatus, functionName, functionSelector, tokenInfo,
+    type, txStatus, functionName, functionSelector, contractAddress, tokenInfo,
     tokenInfoContractAddress, calledContract, ethUsd, swap,
     transaction: { from, to, value, blockNumber },
     blockTimestamp: typeof timestamp === "string" ? timestamp : undefined,
