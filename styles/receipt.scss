@@ -670,23 +670,6 @@ a {
   object-fit: contain;
 }
 
-.receipt-token-amount-toggle {
-  display: inline;
-  font: inherit;
-  font-variant-numeric: inherit;
-  letter-spacing: inherit;
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-style: dotted;
-  text-decoration-color: var(--rule);
-  text-underline-offset: 3px;
-  transition: text-decoration-color 0.14s;
-
-  &:hover {
-    text-decoration-color: var(--ink);
-  }
-}
-
 .receipt-zero-sub {
   font-size: 0.64em;
   font-weight: 500;
@@ -818,7 +801,6 @@ a {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: rgba(0, 0, 0, 0.06);
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -1553,10 +1535,6 @@ a {
   .receipt-token-strip,
   .receipt-overview-method-badge {
     border: 1px solid #f0f0f0;
-  }
-
-  .receipt-token-amount-toggle {
-    text-decoration: none;
   }
 
   .receipt-page-footer {
