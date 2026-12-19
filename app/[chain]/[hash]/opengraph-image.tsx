@@ -21,7 +21,7 @@ import {
   normalizeUsdText,
   type ParsedProfile,
 } from "@/lib/format";
-import { classifyReceiptKind, receiptKindLabel } from "@/lib/receipt-kind";
+import { classifyReceiptKind, isZeroAddress, receiptKindLabel } from "@/lib/receipt-kind";
 import { SITE_NAME } from "@/lib/receipt-metadata";
 import { receiptParties, selectReceiptTransfer } from "@/lib/receipt-transfer";
 import { getCachedTxReceipt } from "@/lib/tx-receipt-cache";
@@ -324,23 +324,33 @@ export default async function Image({
       : batchMethod ?? transactionSummary ?? (details && data.functionName ? formatOverviewContractMethodPhrase(data.functionName) : "Transaction");
   const batchSubtitle = batchMethod && transactionSummary ? transactionSummary : "";
 
+  const resolvedFromAddress =
+    hasMultipleTransfers
+      ? (typeof tx.from === "string" ? tx.from : fromAddress)
+      : receiptKind === "mint" && typeof tx.from === "string" && !isZeroAddress(tx.from)
+        ? tx.from
+        : fromAddress;
   const resolvedToAddress = isDeploy
     ? (data.contractAddress ?? toAddress)
     : isSwap
       ? (data.swap?.routerAddress ?? toAddress)
-      : toAddress;
+      : hasMultipleTransfers
+        ? (typeof tx.to === "string" ? tx.to : details?.to)
+        : toAddress;
 
-  const fromParty = formatParty(data.from, fromAddress);
+  const fromParty = formatParty(data.from, resolvedFromAddress);
   const rawToParty = formatParty(data.to, resolvedToAddress);
   const toParty = {
     name: isSwap
       ? (data.swap?.dexName ?? rawToParty.name)
-      : isContractCall && toAddress
-        ? contractLabelForTo(toAddress, data, rawToParty.name)
+      : (isContractCall || (hasMultipleTransfers && !details)) && resolvedToAddress
+        ? contractLabelForTo(resolvedToAddress, data, rawToParty.name)
         : rawToParty.name,
     shortAddress: rawToParty.shortAddress,
   };
-  const showParties = !hasMultipleTransfers && Boolean(fromAddress || resolvedToAddress);
+  const hasFromParty = Boolean(resolvedFromAddress);
+  const hasToParty = Boolean(resolvedToAddress);
+  const showParties = hasFromParty || hasToParty;
   const utcTime = formatBlockTimestamp(data.blockTimestamp, "utc");
   const timeDisplay = utcTime && utcTime !== "-" ? `${utcTime} UTC` : "";
 
@@ -594,82 +604,102 @@ export default async function Image({
                   width: "100%",
                 }}
               >
-                <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
-                  <div style={{ fontSize: OG_TEXT.sm, fontWeight: 500, color: "#737373" }}>
-                    {isDeploy ? "Deployer" : receiptKind === "mint" ? "Origin" : "From"}
-                  </div>
-                  {fromParty.name ? (
-                    <div style={{ fontSize: OG_TEXT.base, fontWeight: 600, color: "#0a0a0a" }}>
-                      {fromParty.name}
-                    </div>
-                  ) : null}
-                  {fromParty.shortAddress ? (
-                    <div
-                      style={{
-                        fontSize: OG_TEXT.sm,
-                        fontWeight: 500,
-                        color: fromParty.name ? "#737373" : "#0a0a0a",
-                        fontFamily: "monospace",
-                      }}
-                    >
-                      {fromParty.shortAddress}
-                    </div>
-                  ) : null}
-                </div>
-
-                <div
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 999,
-                    background: "#ffffff",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
-                    <path
-                      d="M6.25 4.5 9.75 8 6.25 11.5"
-                      stroke="#737373"
-                      strokeWidth="1.75"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </div>
-
-                <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
-                  <div style={{ fontSize: OG_TEXT.sm, fontWeight: 500, color: "#737373" }}>
-                    {isSwap
-                      ? "Router"
-                      : isContractCall || isDeploy
-                        ? "Contract"
+                {hasFromParty ? (
+                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
+                    <div style={{ fontSize: OG_TEXT.sm, fontWeight: 500, color: "#737373" }}>
+                      {isDeploy
+                        ? "Deployer"
                         : receiptKind === "mint"
-                          ? "Recipient"
-                          : receiptKind === "burn"
-                            ? "Burn Address"
-                            : "To"}
+                          ? isZeroAddress(resolvedFromAddress)
+                            ? "Origin"
+                            : "Minter"
+                          : "From"}
+                    </div>
+                    {fromParty.name ? (
+                      <div style={{ fontSize: OG_TEXT.base, fontWeight: 600, color: "#0a0a0a" }}>
+                        {fromParty.name}
+                      </div>
+                    ) : null}
+                    {fromParty.shortAddress ? (
+                      <div
+                        style={{
+                          fontSize: OG_TEXT.sm,
+                          fontWeight: 500,
+                          color: fromParty.name ? "#737373" : "#0a0a0a",
+                          fontFamily: "monospace",
+                        }}
+                      >
+                        {fromParty.shortAddress}
+                      </div>
+                    ) : null}
                   </div>
-                  {toParty.name ? (
-                    <div style={{ fontSize: OG_TEXT.base, fontWeight: 600, color: "#0a0a0a" }}>
-                      {toParty.name}
+                ) : null}
+
+                {hasFromParty && hasToParty ? (
+                  <div
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 999,
+                      background: "#ffffff",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
+                      <path
+                        d="M6.25 4.5 9.75 8 6.25 11.5"
+                        stroke="#737373"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
+                ) : null}
+
+                {hasToParty ? (
+                  <div
+                    style={{
+                      flex: 1,
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: hasFromParty ? "flex-end" : "flex-start",
+                      gap: 6,
+                    }}
+                  >
+                    <div style={{ fontSize: OG_TEXT.sm, fontWeight: 500, color: "#737373" }}>
+                      {isSwap
+                        ? "Router"
+                        : isContractCall || isDeploy || (hasMultipleTransfers && !details)
+                          ? "Contract"
+                          : receiptKind === "mint"
+                            ? "Recipient"
+                            : receiptKind === "burn"
+                              ? "Burn Address"
+                              : "To"}
                     </div>
-                  ) : null}
-                  {toParty.shortAddress ? (
-                    <div
-                      style={{
-                        fontSize: OG_TEXT.sm,
-                        fontWeight: 500,
-                        color: toParty.name ? "#737373" : "#0a0a0a",
-                        fontFamily: "monospace",
-                      }}
-                    >
-                      {toParty.shortAddress}
-                    </div>
-                  ) : null}
-                </div>
+                    {toParty.name ? (
+                      <div style={{ fontSize: OG_TEXT.base, fontWeight: 600, color: "#0a0a0a" }}>
+                        {toParty.name}
+                      </div>
+                    ) : null}
+                    {toParty.shortAddress ? (
+                      <div
+                        style={{
+                          fontSize: OG_TEXT.sm,
+                          fontWeight: 500,
+                          color: toParty.name ? "#737373" : "#0a0a0a",
+                          fontFamily: "monospace",
+                        }}
+                      >
+                        {toParty.shortAddress}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             ) : (
               <div style={{ height: 8 }} />

@@ -624,6 +624,10 @@ a {
   align-items: stretch;
   gap: 0 12px;
 
+  &:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .receipt-party {
     padding: 0;
   }

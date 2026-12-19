@@ -32,7 +32,7 @@ import {
   type BlockTimestampMode,
   type ParsedProfile,
 } from "@/lib/format";
-import { classifyReceiptKind, receiptKindLabel } from "@/lib/receipt-kind";
+import { classifyReceiptKind, isZeroAddress, receiptKindLabel } from "@/lib/receipt-kind";
 import { receiptParties, selectReceiptTransfer } from "@/lib/receipt-transfer";
 import type {
   ReceiptMovement,
@@ -588,12 +588,6 @@ export default function ReceiptCard({
         : "-");
   const blockTs = data.blockTimestamp;
   const localTimeText = hydrated ? formatBlockTimestamp(blockTs, "local") : "";
-  const fromProfile = buildProfileView(
-    data.from,
-    fromAddress,
-    Boolean(details),
-  );
-  const toProfile = buildProfileView(data.to, toAddress, Boolean(details));
   const blockNumRaw = tx.blockNumber as string | undefined;
   const blockNumberReadable = formatBlockNumberReadable(blockNumRaw);
   const blockNumberDisplay =
@@ -706,14 +700,34 @@ export default function ReceiptCard({
       ? formatOverviewContractMethodPhrase(data.functionName)
       : undefined;
 
+  const resolvedFromAddress =
+    hasMultipleTransfers
+      ? (typeof tx.from === "string" ? tx.from : fromAddress)
+      : receiptKind === "mint" && typeof tx.from === "string" && !isZeroAddress(tx.from)
+        ? tx.from
+        : fromAddress;
   const resolvedToAddress = isDeploy
     ? (data.contractAddress ?? toAddress)
     : isSwap
       ? (swapView?.routerAddress ?? toAddress)
-      : toAddress;
+      : hasMultipleTransfers
+        ? (typeof tx.to === "string" ? tx.to : details?.to)
+        : toAddress;
 
-  const showParties =
-    !hasMultipleTransfers && (fromAddress || resolvedToAddress || !details);
+  const partyFromProfile = buildProfileView(
+    data.from,
+    resolvedFromAddress,
+    Boolean(details),
+  );
+  const partyToProfile = buildProfileView(
+    data.to,
+    resolvedToAddress,
+    Boolean(details),
+  );
+
+  const hasFromParty = Boolean(resolvedFromAddress);
+  const hasToParty = Boolean(resolvedToAddress);
+  const showParties = hasFromParty || hasToParty;
   const showActivity = hasMultipleTransfers || entries.length > 0;
 
   const evmFee = useMemo(() => {
@@ -795,75 +809,83 @@ export default function ReceiptCard({
       >
         {showParties ? (
           <>
-            <AddressSection
-              title={
-                isDeploy
-                  ? "Deployer"
-                  : receiptKind === "mint"
-                    ? "Origin"
-                    : "From"
-              }
-              name={
-                receiptKind === "mint" && !fromProfile.partyName
-                  ? "Zero Address"
-                  : fromProfile.partyName
-              }
-              handle={fromProfile.partyHandle}
-              address={fromProfile.addressValue ?? fromAddress}
-              avatarUrl={fromProfile.avatarUrl}
-            />
-            <div className="receipt-flow-divider" aria-hidden="true">
-              <span className="receipt-flow-line" />
-              <span className="receipt-flow-arrow">
-                <svg viewBox="0 0 16 16" fill="none">
-                  <path
-                    d="M4.5 6.25 8 9.75 11.5 6.25"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-              <span className="receipt-flow-line" />
-            </div>
-            <AddressSection
-              title={
-                isSwap
-                  ? "Router"
-                  : isContractCall || isDeploy
-                    ? "Contract"
+            {hasFromParty ? (
+              <AddressSection
+                title={
+                  isDeploy
+                    ? "Deployer"
                     : receiptKind === "mint"
-                      ? "Recipient"
-                      : receiptKind === "burn"
-                        ? "Burn Address"
-                        : "To"
-              }
-              name={
-                isSwap
-                  ? (swapView?.dexName ?? toProfile.partyName)
-                  : isContractCall && toAddress
-                    ? contractLabelForTo(
-                        toAddress,
-                        data,
-                        toProfile.partyName ?? "",
-                      ) || undefined
-                    : toProfile.partyName
-              }
-              handle={
-                isContractCall || isDeploy || isSwap
-                  ? undefined
-                  : toProfile.partyHandle
-              }
-              address={resolvedToAddress ?? toProfile.addressValue}
-              avatarUrl={
-                isSwap && swapView?.dexIcon
-                  ? swapView.dexIcon
-                  : isContractCall && toAddress
-                    ? avatarForTo(toAddress, data, toProfile.avatarUrl)
-                    : toProfile.avatarUrl
-              }
-            />
+                      ? isZeroAddress(resolvedFromAddress)
+                        ? "Origin"
+                        : "Minter"
+                      : "From"
+                }
+                name={
+                  isZeroAddress(resolvedFromAddress) && !partyFromProfile.partyName
+                    ? "Zero Address"
+                    : partyFromProfile.partyName
+                }
+                handle={partyFromProfile.partyHandle}
+                address={partyFromProfile.addressValue ?? resolvedFromAddress}
+                avatarUrl={partyFromProfile.avatarUrl}
+              />
+            ) : null}
+            {hasFromParty && hasToParty ? (
+              <div className="receipt-flow-divider" aria-hidden="true">
+                <span className="receipt-flow-line" />
+                <span className="receipt-flow-arrow">
+                  <svg viewBox="0 0 16 16" fill="none">
+                    <path
+                      d="M4.5 6.25 8 9.75 11.5 6.25"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+                <span className="receipt-flow-line" />
+              </div>
+            ) : null}
+            {hasToParty ? (
+              <AddressSection
+                title={
+                  isSwap
+                    ? "Router"
+                    : isContractCall || isDeploy || (hasMultipleTransfers && !details)
+                      ? "Contract"
+                      : receiptKind === "mint"
+                        ? "Recipient"
+                        : receiptKind === "burn"
+                          ? "Burn Address"
+                          : "To"
+                }
+                name={
+                  isSwap
+                    ? (swapView?.dexName ?? partyToProfile.partyName)
+                    : (isContractCall || (hasMultipleTransfers && !details)) && resolvedToAddress
+                      ? contractLabelForTo(
+                          resolvedToAddress,
+                          data,
+                          partyToProfile.partyName ?? "",
+                        ) || undefined
+                      : partyToProfile.partyName
+                }
+                handle={
+                  isContractCall || isDeploy || isSwap || (hasMultipleTransfers && !details)
+                    ? undefined
+                    : partyToProfile.partyHandle
+                }
+                address={resolvedToAddress ?? partyToProfile.addressValue}
+                avatarUrl={
+                  isSwap && swapView?.dexIcon
+                    ? swapView.dexIcon
+                    : (isContractCall || (hasMultipleTransfers && !details)) && resolvedToAddress
+                      ? avatarForTo(resolvedToAddress, data, partyToProfile.avatarUrl)
+                      : partyToProfile.avatarUrl
+                }
+              />
+            ) : null}
           </>
         ) : null}
       </OverviewSection>
